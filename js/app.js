@@ -11,6 +11,15 @@
  */
 const games = [
   {
+    id: "bull-run",
+    title: "牛市牌局 Bull Run",
+    genre: "Roguelike",
+    color: "#F3EFE6",
+    path: "games/bull-run/index.html",
+    playtime: "30–45 min",
+    icon: "📈"
+  },
+  {
     id: "neon-dragon",
     title: "Neon Dragon",
     genre: "Arcade",

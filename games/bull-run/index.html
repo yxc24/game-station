@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>牛市牌局 Bull Run</title>
+<style>
+  :root {
+    --bg: #F3EFE6;
+    --paper: #FBF9F4;
+    --card: #FFFDF8;
+    --panel2: #F1ECE1;
+    --line: #E4DDCF;
+    --line2: #D6CDBB;
+    --text: #29261F;
+    --muted: #8B8476;
+    --clay: #D97757;
+    --clay-deep: #C1603F;
+    --up: #4F8A5B;
+    --down: #C4543E;
+    --gold: #B5862F;
+    --chips: #3E6A9A;
+    --mult: #C1603F;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", "STSong", serif;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(60, 45, 25, .05), 0 4px 14px rgba(60, 45, 25, .06);
+  }
+  body.cn-colors { --up: #C4543E; --down: #4F8A5B; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(rgba(120, 100, 70, .07) 1px, transparent 1px);
+    background-size: 18px 18px;
+    color: var(--text);
+    font: 14px/1.5 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  button {
+    font: inherit; color: var(--text); cursor: pointer;
+    border: 1px solid var(--line2); background: var(--card);
+    border-radius: 999px; padding: 8px 16px; font-weight: 600;
+    transition: transform .12s, background .2s, border-color .2s, opacity .2s, box-shadow .2s;
+  }
+  button:hover:not(:disabled) { border-color: var(--text); }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-primary { background: var(--clay); border-color: var(--clay); color: #fff; box-shadow: 0 2px 8px rgba(217, 119, 87, .3); }
+  .btn-primary:hover:not(:disabled) { background: var(--clay-deep); border-color: var(--clay-deep); }
+  .btn-danger { background: var(--text); border-color: var(--text); color: var(--paper); }
+  .btn-danger:hover:not(:disabled) { background: #000; border-color: #000; }
+  .btn-gold { background: var(--text); border-color: var(--text); color: var(--paper); }
+  .btn-gold:hover:not(:disabled) { background: var(--clay); border-color: var(--clay); }
+
+  #app { max-width: 1200px; margin: 0 auto; padding: 64px 20px 28px; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden;
+  }
+  .stat { padding: 10px 16px; min-width: 0; border-left: 1px solid var(--line); }
+  .stat:first-child { border-left: 0; }
+  .stat .k { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .stat .v { font: 600 19px/1.3 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat.target .v { color: var(--clay-deep); }
+  .stat.money .v { color: var(--gold); }
+  .stat.hands .v { color: var(--chips); }
+  .stat.discards .v { color: var(--mult); }
+
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; }
+  .layout > * { min-width: 0; }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); }
+  .panel h3 {
+    margin: 0 0 12px; font: 600 15px var(--serif); color: var(--text);
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .panel h3 span { font: 500 11px var(--mono); color: var(--muted); }
+
+  /* ---------- Market ---------- */
+  .regime {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+    background: var(--panel2); margin-bottom: 12px; font: 600 15px var(--serif);
+  }
+  .regime .badge {
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 15px var(--serif); color: #fff; flex: none;
+  }
+  .regime .badge.bull { background: var(--up); }
+  .regime .badge.bear { background: var(--down); }
+  .regime .badge.range { background: var(--muted); }
+  .regime small { display: block; font: 400 11px -apple-system, "PingFang SC", sans-serif; color: var(--muted); }
+  .sector { border-top: 1px solid var(--line); padding: 10px 2px 8px; position: relative; }
+  .sector.halted { opacity: .4; }
+  .sector.halted::after {
+    content: "停牌"; position: absolute; right: 4px; bottom: 12px; color: var(--clay-deep);
+    font-weight: 700; font-size: 11px; border: 1px solid var(--clay-deep); padding: 0 6px; border-radius: 999px; background: var(--paper);
+  }
+  .sector-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .sector-head .name { font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .sector-head .coef { font: 600 13px var(--mono); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .sector canvas { width: 100%; height: 50px; display: block; margin-top: 6px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .side-buttons { display: flex; gap: 6px; margin-top: 8px; }
+  .side-buttons button { flex: 1; font-size: 12px; padding: 7px 8px; }
+
+  /* ---------- Traders ---------- */
+  .traders { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .trader {
+    border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--card);
+    position: relative; min-height: 96px; transition: transform .18s, box-shadow .18s, border-color .18s;
+  }
+  .trader.empty {
+    border: 1px dashed var(--line2); background: transparent; color: var(--muted);
+    display: grid; place-items: center; font-size: 12px;
+  }
+  .ic {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--panel2);
+    display: grid; place-items: center; font-size: 18px; margin-bottom: 4px;
+  }
+  .trader .nm { font: 600 13px var(--serif); }
+  .trader .ds { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .trader.fire { transform: translateY(-4px) scale(1.04); border-color: var(--clay); box-shadow: 0 8px 20px rgba(217, 119, 87, .25); }
+
+  /* ---------- Score ---------- */
+  .scorebox {
+    display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center;
+    margin: 16px 0 8px; padding: 14px 16px; background: var(--panel2); border-radius: 14px;
+  }
+  .handname { font: 600 21px var(--serif); min-height: 30px; }
+  .handname small { font: 500 12px -apple-system, "PingFang SC", sans-serif; color: var(--muted); margin-left: 8px; }
+  .cm { display: flex; align-items: center; gap: 8px; font: 600 26px var(--serif); }
+  .cm .c, .cm .m { min-width: 92px; text-align: center; padding: 6px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+  .cm .c { color: var(--chips); }
+  .cm .m { color: var(--mult); }
+  .cm .x { color: var(--muted); font-size: 18px; }
+  .progress { height: 6px; background: var(--card); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .progress > div { height: 100%; background: var(--clay); width: 0; transition: width .4s; border-radius: 999px; }
+  .scoreline { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
+  .scoreline b { color: var(--text); font: 600 16px var(--serif); margin-left: 4px; }
+
+  /* ---------- Cards ---------- */
+  .played { min-height: 120px; display: flex; justify-content: center; gap: 10px; align-items: center; }
+  .hand { display: flex; justify-content: center; gap: 8px; min-height: 140px; padding-top: 22px; }
+  .hand .card { flex: 0 1 84px; min-width: 0; }
+  .card {
+    width: 84px; height: 118px; border-radius: 12px; position: relative; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line2); overflow: hidden;
+    box-shadow: 0 1px 2px rgba(60, 45, 25, .08), 0 6px 14px rgba(60, 45, 25, .08);
+    transition: transform .16s, box-shadow .16s, opacity .2s;
+    padding: 10px 8px 7px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--sc); }
+  .card.new { animation: deal .28s ease-out; }
+  @keyframes deal { from { transform: translateY(16px); opacity: 0; } }
+  .card:hover { transform: translateY(-6px); }
+  .card.sel { transform: translateY(-20px); box-shadow: 0 0 0 2px var(--clay), 0 12px 24px rgba(60, 45, 25, .16); }
+  .card.halted { filter: grayscale(1); opacity: .55; }
+  .card.scoring { transform: translateY(-10px) scale(1.07); box-shadow: 0 0 0 2px var(--clay), 0 12px 24px rgba(217, 119, 87, .3); }
+  .card.dim { opacity: .4; }
+  .card .rk { font: 600 28px/1 var(--serif); color: var(--sc); }
+  .card .sc {
+    position: absolute; bottom: 7px; left: 7px; font-size: 10px; font-weight: 600;
+    color: var(--sc); border: 1px solid var(--sc); border-radius: 4px; padding: 0 3px; line-height: 1.5;
+  }
+  .card .tk { font: 700 12px var(--mono); text-align: center; letter-spacing: .5px; color: var(--text); }
+  .card .tk small { display: block; font: 500 10px -apple-system, "PingFang SC", sans-serif; color: var(--muted); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .card .cv { font: 600 12px var(--mono); text-align: right; border-top: 1px dashed var(--line); padding-top: 4px; }
+  .controls { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  .controls .big { padding: 11px 30px; font-size: 15px; }
+  .controls .ghost { background: transparent; border-color: transparent; color: var(--muted); font-weight: 500; }
+  .controls .ghost:hover { color: var(--text); border-color: var(--line2); }
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; }
+
+  /* ---------- Popups & modals ---------- */
+  .popup {
+    position: fixed; transform: translate(-50%, -100%); pointer-events: none; z-index: 500;
+    font: 700 19px var(--serif); text-shadow: 0 0 6px var(--paper), 0 0 2px var(--paper);
+    animation: rise .9s ease-out forwards;
+  }
+  .popup.chips { color: var(--chips); }
+  .popup.mult { color: var(--mult); }
+  .popup.xmult { color: var(--clay-deep); font-size: 24px; }
+  .popup.money { color: var(--gold); }
+  .popup.bad { color: var(--down); }
+  @keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -40px; } }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(60, 50, 35, .28); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 28px;
+    width: min(760px, 100%); max-height: 90vh; overflow: auto; animation: pop .22s ease-out;
+    box-shadow: 0 24px 60px rgba(60, 45, 25, .18);
+  }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
+  .modal h2 { margin: 0 0 6px; font: 600 26px var(--serif); }
+  .modal .sub { color: var(--muted); margin-bottom: 16px; }
+  .modal .row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .modal .row span:last-child, .modal .row b:last-child { text-align: right; }
+  .modal .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+  .modal h4 { margin: 22px 0 10px; font: 600 15px var(--serif); }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .item {
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: var(--card);
+    display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow);
+  }
+  .item.sold { opacity: .35; pointer-events: none; }
+  .item .nm { font: 600 15px var(--serif); }
+  .item .tag { font-size: 10px; letter-spacing: 1.5px; color: var(--clay-deep); font-weight: 600; }
+  .item .ds { font-size: 12px; color: var(--muted); flex: 1; }
+  .item button { width: 100%; }
+  .emblem {
+    width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 12px; display: grid; place-items: center;
+    background: var(--panel2); font-size: 30px; border: 1px solid var(--line);
+  }
+  .emblem.clay { background: var(--clay); color: #fff; font: 600 26px var(--serif); border-color: var(--clay); }
+  .center { text-align: center; }
+  table.levels { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.levels td, table.levels th { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.levels td:nth-child(n+3) { font-family: var(--mono); }
+  table.levels th { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: 1px; }
+  .title-screen { text-align: center; }
+  .title-screen h1 { font: 600 46px var(--serif); margin: 0; letter-spacing: 4px; }
+  .title-screen .tag { color: var(--muted); margin: 4px 0 22px; font: 500 12px var(--mono); letter-spacing: 3px; }
+  .rules { text-align: left; color: var(--text); font-size: 13px; background: var(--panel2); padding: 14px 18px 14px 34px; border-radius: 14px; margin: 0; }
+  .rules li { margin: 5px 0; }
+  .rules b { color: var(--clay-deep); }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .topbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat:nth-child(5) { border-left: 0; }
+    .stat:nth-child(n+5) { border-top: 1px solid var(--line); }
+    .traders { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { height: 96px; padding: 8px 5px 5px; }
+    .card .rk { font-size: 21px; }
+    .card .tk { font-size: 10px; letter-spacing: 0; }
+    .card .tk small { display: none; }
+    .card .sc { display: none; }
+    .cm { font-size: 20px; }
+    .cm .c, .cm .m { min-width: 64px; }
+  }
+</style>
+</head>
+<body>
+<a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(251,249,244,0.85);color:#29261F;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #E4DDCF;transition:background .2s;" onmouseover="this.style.background='#fff'" onmouseout="this.style.background='rgba(251,249,244,0.85)'">← Game Station</a>
+
+<div id="app">
+  <div class="topbar" id="topbar"></div>
+  <div class="layout">
+    <aside class="panel">
+      <h3>大盘行情 <span id="tickCount"></span></h3>
+      <div class="regime" id="regime"></div>
+      <div id="sectors"></div>
+      <div class="side-buttons">
+        <button id="btnLevels">牌型表</button>
+        <button id="btnColors">涨跌配色</button>
+      </div>
+    </aside>
+    <main class="panel">
+      <h3>交易员席位 <span id="traderCount"></span></h3>
+      <div class="traders" id="traders"></div>
+
+      <div class="scorebox">
+        <div>
+          <div class="handname" id="handName">&nbsp;</div>
+          <div class="scoreline"><span>本关收益 <b id="scoreNow">0</b></span><span>目标 <b id="scoreTarget">0</b></span></div>
+          <div class="progress"><div id="progressBar"></div></div>
+        </div>
+        <div class="cm"><span class="c" id="chips">0</span><span class="x">×</span><span class="m" id="mult">0</span></div>
+      </div>
+
+      <div class="played" id="played"></div>
+      <div class="hand" id="hand"></div>
+      <div class="controls">
+        <button class="ghost" id="btnSortRank">按点数排</button>
+        <button class="ghost" id="btnSortSector">按板块排</button>
+        <button class="btn-primary big" id="btnPlay">建仓出牌</button>
+        <button class="btn-danger big" id="btnDiscard">调仓弃牌</button>
+      </div>
+      <div class="hint">最多选 5 张。出牌和调仓都会推进一次行情：板块系数越高，牌的收益越高。</div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<script>
+/* =========================================================
+   牛市牌局 Bull Run — roguelike deckbuilder × stock market
+   Real US tickers; price movement is simulated.
+   ========================================================= */
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function fmt(n) {
+  n = Math.floor(n);
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  return n.toLocaleString('en-US');
+}
+
+/* ---------- Static data ---------- */
+const SECTORS = [
+  { key: 'tech',   name: '科技', color: '#3E6A9A',
+    tickers: ['INTC','ADBE','CRM','AMD','ORCL','PLTR','TSM','AVGO','META','GOOGL','AAPL','MSFT','NVDA'],
+    names:   ['英特尔','Adobe','Salesforce','AMD','甲骨文','Palantir','台积电','博通','Meta','谷歌','苹果','微软','英伟达'] },
+  { key: 'fin',    name: '金融', color: '#B5862F',
+    tickers: ['PYPL','COIN','SCHW','BLK','AXP','MS','GS','WFC','BAC','MA','V','JPM','BRK.B'],
+    names:   ['PayPal','Coinbase','嘉信理财','贝莱德','美国运通','摩根士丹利','高盛','富国银行','美国银行','万事达','Visa','摩根大通','伯克希尔'] },
+  { key: 'energy', name: '能源', color: '#A0522D',
+    tickers: ['FSLR','DVN','HAL','OXY','PSX','MPC','SLB','EOG','COP','CEG','NEE','CVX','XOM'],
+    names:   ['第一太阳能','戴文能源','哈里伯顿','西方石油','Phillips 66','马拉松原油','斯伦贝谢','EOG 能源','康菲石油','星座能源','新纪元能源','雪佛龙','埃克森美孚'] },
+  { key: 'cons',   name: '消费', color: '#7A5A9E',
+    tickers: ['CMG','SBUX','NKE','DIS','MCD','PEP','KO','HD','PG','COST','WMT','TSLA','AMZN'],
+    names:   ['Chipotle','星巴克','耐克','迪士尼','麦当劳','百事','可口可乐','家得宝','宝洁','开市客','沃尔玛','特斯拉','亚马逊'] },
+];
+const RANK_LABEL = r => r <= 10 ? String(r) : ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' })[r];
+const RANK_VALUE = r => r <= 10 ? r : r === 14 ? 11 : 10;
+
+const HANDS = {
+  high:     { name: '单押一只', poker: '高牌',   chips: 5,   mult: 1, lc: 10, lm: 1 },
+  pair:     { name: '配对交易', poker: '对子',   chips: 10,  mult: 2, lc: 15, lm: 1 },
+  twopair:  { name: '双重对冲', poker: '两对',   chips: 20,  mult: 2, lc: 20, lm: 1 },
+  three:    { name: '重仓三连', poker: '三条',   chips: 30,  mult: 3, lc: 20, lm: 2 },
+  straight: { name: '趋势追涨', poker: '顺子',   chips: 30,  mult: 4, lc: 30, lm: 3 },
+  flush:    { name: '板块轮动', poker: '同花',   chips: 35,  mult: 4, lc: 15, lm: 2 },
+  full:     { name: '多空组合', poker: '葫芦',   chips: 40,  mult: 4, lc: 25, lm: 2 },
+  four:     { name: '抱团股',   poker: '四条',   chips: 60,  mult: 7, lc: 30, lm: 3 },
+  sflush:   { name: '主升浪',   poker: '同花顺', chips: 100, mult: 8, lc: 40, lm: 4 },
+};
+const HAND_ORDER = ['high','pair','twopair','three','straight','flush','full','four','sflush'];
+
+const REGIMES = {
+  bull:  { name: '牛市',   icon: '🐂', bias: 0.022,  desc: '板块普遍上涨' },
+  range: { name: '震荡市', icon: '〰️', bias: 0,      desc: '涨跌随机，看准时机' },
+  bear:  { name: '熊市',   icon: '🐻', bias: -0.022, desc: '板块普遍下跌' },
+};
+
+const BOSSES = [
+  { id: 'hike',    name: '美联储加息', icon: '🏛️', desc: '每手牌的最终倍率减半' },
+  { id: 'breaker', name: '熔断',       icon: '⛔', desc: '本关只能出牌 2 次' },
+  { id: 'earn',    name: '财报季',     icon: '📑', desc: '随机一个板块停牌，该板块的牌不计分' },
+  { id: 'short',   name: '做空报告',   icon: '🩳', desc: '每次出牌后，系数最高的板块暴跌 25%' },
+  { id: 'swan',    name: '黑天鹅',     icon: '🦢', desc: '手牌上限从 8 降到 5' },
+];
+
+const ANTE_BASE = [300, 800, 2000, 5000, 11000, 20000, 35000, 50000];
+const BLIND_MULT = [1, 1.5, 2];
+const BLIND_NAME = ['小目标', '大目标'];
+const BLIND_REWARD = [3, 4, 5];
+const MAX_TRADERS = 5;
+
+/* Trader (passive) cards.
+   card(c, ctx, t)  -> per scoring card: {chips, mult, money}
+   hand(ctx, t)     -> after cards: {chips, mult}
+   final(ctx, t)    -> last step: {xmult} or {zero:true}                 */
+const TRADERS = [
+  { id: 'value', name: '价值老炮', icon: '👴', cost: 6, desc: '打出的 A 和 K，每张计分时 +4 倍率',
+    card: c => (c.rank >= 13 ? { mult: 4 } : null) },
+  { id: 'gambler', name: '期权赌徒', icon: '🎰', cost: 7, desc: '倍率 ×3，但有 1/4 概率这手收益归零',
+    final: () => (Math.random() < 0.25 ? { zero: true } : { xmult: 3 }) },
+  { id: 'quant', name: '量化机器人', icon: '🤖', cost: 6, desc: t => `每次调仓永久 +1 倍率（当前 +${t ? t.n || 0 : 0}）`,
+    hand: (ctx, t) => (t.n ? { mult: t.n } : null),
+    onDiscard: t => { t.n = (t.n || 0) + 1; } },
+  { id: 'shortking', name: '做空大师', icon: '🦈', cost: 6, desc: '熊市中，下跌板块的系数反转为上涨（0.8 → 1.2）' },
+  { id: 'dividend', name: '分红收割机', icon: '🌾', cost: 5, desc: '利息上限从 $5 提高到 $10' },
+  { id: 'techfan', name: '科技信徒', icon: '🚀', cost: 5, desc: '打出的科技股，每张计分时 +3 倍率',
+    card: c => (c.sector === 0 ? { mult: 3 } : null) },
+  { id: 'banker', name: '投行精英', icon: '💼', cost: 5, desc: '打出的金融股，每张计分时赚 $1',
+    card: c => (c.sector === 1 ? { money: 1 } : null) },
+  { id: 'oil', name: '石油大亨', icon: '🛢️', cost: 5, desc: '打出的能源股，每张计分时 +40 收益',
+    card: c => (c.sector === 2 ? { chips: 40 } : null) },
+  { id: 'shopper', name: '消费之王', icon: '🛍️', cost: 5, desc: '打出的消费股，每张 +20 收益、+1 倍率',
+    card: c => (c.sector === 3 ? { chips: 20, mult: 1 } : null) },
+  { id: 'retail', name: '散户之光', icon: '🙋', cost: 4, desc: '每手牌 +4 倍率',
+    hand: () => ({ mult: 4 }) },
+  { id: 'trend', name: '趋势猎手', icon: '📈', cost: 7, desc: '打出「趋势追涨」或「主升浪」时，倍率 ×3',
+    final: ctx => (ctx.type === 'straight' || ctx.type === 'sflush' ? { xmult: 3 } : null) },
+  { id: 'hedge', name: '对冲基金', icon: '🧮', cost: 6, desc: '牌型里含对子时 +8 倍率',
+    hand: ctx => (['pair','twopair','three','full','four'].includes(ctx.type) ? { mult: 8 } : null) },
+  { id: 'compound', name: '复利大师', icon: '💰', cost: 7, desc: '每持有 $5 现金 +1 倍率',
+    hand: () => { const m = Math.floor(S.money / 5); return m ? { mult: m } : null; } },
+  { id: 'insider', name: '内幕消息', icon: '🕵️', cost: 6, desc: '每关第一手牌，倍率 ×2',
+    final: () => (S.firstHand ? { xmult: 2 } : null) },
+  { id: 'dipbuyer', name: '抄底高手', icon: '🪂', cost: 5, desc: '打出的牌所在板块系数低于 1 时，每张 +3 倍率',
+    card: c => (rawCoef(c.sector) < 1 ? { mult: 3 } : null) },
+  { id: 'scalper', name: '日内短炒', icon: '⚡', cost: 5, desc: '只打出 3 张或更少的牌时 +40 收益',
+    hand: ctx => (ctx.count <= 3 ? { chips: 40 } : null) },
+];
+const TRADER_MAP = Object.fromEntries(TRADERS.map(t => [t.id, t]));
+const traderDesc = (def, inst) => (typeof def.desc === 'function' ? def.desc(inst) : def.desc);
+
+/* ---------- State ---------- */
+let S = null;
+let busy = false;
+let selected = new Set();
+let sortMode = 'rank';
+let shopState = null;
+const dealt = new Set();
+
+function newDeck() {
+  const d = [];
+  let id = 0;
+  for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) d.push({ id: id++, sector: s, rank: r });
+  return d;
+}
+
+function newRun() {
+  S = {
+    ante: 1, blind: 0, money: 4,
+    traders: [],
+    levels: Object.fromEntries(HAND_ORDER.map(k => [k, 1])),
+    deck: newDeck(),
+    market: SECTORS.map(() => ({ price: 100, mom: 0, candles: [] })),
+    ticks: 0,
+    regime: 'range',
+    boss: pick(BOSSES),
+    endless: false,
+    handsPlayed: 0,
+    bestHand: 0,
+  };
+  for (let i = 0; i < 24; i++) marketTick(true);
+  startBlind();
+}
+
+/* ---------- Market ---------- */
+function rawCoef(si) { return S.market[si].price / 100; }
+function coef(si) {
+  const c = rawCoef(si);
+  if (S.regime === 'bear' && c < 1 && hasTrader('shortking')) return 2 - c;
+  return c;
+}
+function cardChips(c) { return Math.max(1, Math.round(RANK_VALUE(c.rank) * coef(c.sector))); }
+
+function marketTick(silent) {
+  const bias = REGIMES[S.regime].bias;
+  S.market.forEach(m => {
+    const noise = (Math.random() - 0.5) * 0.13;
+    let change = bias + m.mom * 0.35 + noise;
+    // gentle pull back toward 100 so prices don't run away
+    change += (100 - m.price) / 100 * 0.04;
+    const open = m.price;
+    const close = clamp(open * (1 + change), 30, 260);
+    m.mom = (close - open) / open;
+    m.price = close;
+    m.candles.push({
+      o: open, c: close,
+      h: Math.max(open, close) * (1 + Math.random() * 0.025),
+      l: Math.min(open, close) * (1 - Math.random() * 0.025),
+    });
+    if (m.candles.length > 28) m.candles.shift();
+  });
+  S.ticks++;
+  if (!silent) renderMarket();
+}
+
+function crashTopSector() {
+  let best = 0;
+  S.market.forEach((m, i) => { if (m.price > S.market[best].price) best = i; });
+  const m = S.market[best];
+  const open = m.price;
+  m.price = clamp(open * 0.75, 30, 260);
+  m.mom = -0.25;
+  const last = m.candles[m.candles.length - 1];
+  last.c = m.price; last.l = Math.min(last.l, m.price * 0.99);
+  return best;
+}
+
+/* ---------- Blind flow ---------- */
+function blindTarget(ante, blind) {
+  const base = ante <= 8 ? ANTE_BASE[ante - 1] : Math.floor(50000 * Math.pow(1.6, ante - 8));
+  return Math.floor(base * BLIND_MULT[blind]);
+}
+function isBoss() { return S.blind === 2; }
+function bossActive(id) { return isBoss() && S.boss.id === id; }
+function hasTrader(id) { return S.traders.some(t => t.id === id); }
+
+function startBlind() {
+  S.target = blindTarget(S.ante, S.blind);
+  S.score = 0;
+  S.handsLeft = bossActive('breaker') ? 2 : 4;
+  S.discardsLeft = 3;
+  S.handSize = bossActive('swan') ? 5 : 8;
+  S.halted = bossActive('earn') ? Math.floor(Math.random() * 4) : -1;
+  S.drawPile = shuffle(S.deck);
+  S.hand = [];
+  dealt.clear();
+  S.firstHand = true;
+  selected.clear();
+  drawUp();
+  setCM(0, 0);
+  $('#handName').innerHTML = '&nbsp;';
+  $('#played').innerHTML = '';
+  renderAll();
+  showBlindIntro();
+}
+
+function drawUp() {
+  while (S.hand.length < S.handSize && S.drawPile.length) S.hand.push(S.drawPile.pop());
+}
+
+/* ---------- Hand evaluation ---------- */
+function evaluate(cards) {
+  if (!cards.length) return null;
+  const byRank = {};
+  cards.forEach(c => (byRank[c.rank] = byRank[c.rank] || []).push(c));
+  const groups = Object.values(byRank).sort((a, b) => b.length - a.length || b[0].rank - a[0].rank);
+  const isFlush = cards.length === 5 && cards.every(c => c.sector === cards[0].sector);
+  let isStraight = false;
+  if (cards.length === 5 && groups.length === 5) {
+    const rs = cards.map(c => c.rank).sort((a, b) => a - b);
+    isStraight = rs[4] - rs[0] === 4 || rs.join() === '2,3,4,5,14';
+  }
+  if (isStraight && isFlush) return { type: 'sflush', scoring: cards };
+  if (groups[0].length === 4) return { type: 'four', scoring: groups[0] };
+  if (groups[0].length === 3 && groups[1] && groups[1].length >= 2) return { type: 'full', scoring: [...groups[0], ...groups[1]] };
+  if (isFlush) return { type: 'flush', scoring: cards };
+  if (isStraight) return { type: 'straight', scoring: cards };
+  if (groups[0].length === 3) return { type: 'three', scoring: groups[0] };
+  if (groups[0].length === 2 && groups[1] && groups[1].length === 2) return { type: 'twopair', scoring: [...groups[0], ...groups[1]] };
+  if (groups[0].length === 2) return { type: 'pair', scoring: groups[0] };
+  return { type: 'high', scoring: [groups[0][0]] };
+}
+function handBase(type) {
+  const h = HANDS[type], lv = S.levels[type];
+  return { chips: h.chips + (lv - 1) * h.lc, mult: h.mult + (lv - 1) * h.lm };
+}
+
+/* ---------- Actions ---------- */
+function selectedCards() { return S.hand.filter(c => selected.has(c.id)); }
+
+function toggleCard(id) {
+  if (busy) return;
+  if (selected.has(id)) selected.delete(id);
+  else if (selected.size < 5) selected.add(id);
+  renderHand();
+  renderPreview();
+}
+
+async function playHand() {
+  if (busy || !selected.size || S.handsLeft <= 0) return;
+  busy = true;
+  const cards = selectedCards();
+  S.hand = S.hand.filter(c => !selected.has(c.id));
+  selected.clear();
+  renderHand();
+  renderControls();
+
+  const ev = evaluate(cards);
+  const ctx = { type: ev.type, count: cards.length };
+  const scoringIds = new Set(ev.scoring.map(c => c.id));
+  const played = $('#played');
+  played.innerHTML = '';
+  cards.forEach(c => {
+    const el = cardEl(c);
+    if (!scoringIds.has(c.id)) el.classList.add('dim');
+    played.appendChild(el);
+  });
+
+  let { chips, mult } = handBase(ev.type);
+  $('#handName').innerHTML = `${HANDS[ev.type].name}<small>${HANDS[ev.type].poker} · Lv.${S.levels[ev.type]}</small>`;
+  setCM(chips, mult);
+  await sleep(450);
+
+  // 1. each scoring card
+  for (const c of ev.scoring) {
+    const el = played.querySelector(`[data-id="${c.id}"]`);
+    if (c.sector === S.halted) {
+      popup(el, '停牌', 'bad');
+      await sleep(320);
+      continue;
+    }
+    el && el.classList.add('scoring');
+    const v = cardChips(c);
+    chips += v;
+    setCM(chips, mult);
+    popup(el, '+' + v, 'chips');
+    await sleep(320);
+    for (let i = 0; i < S.traders.length; i++) {
+      const t = S.traders[i], def = TRADER_MAP[t.id];
+      if (!def.card) continue;
+      const r = def.card(c, ctx, t);
+      if (!r) continue;
+      ({ chips, mult } = await applyEffect(r, i, el, chips, mult));
+    }
+    el && el.classList.remove('scoring');
+  }
+
+  // 2. trader hand effects
+  for (let i = 0; i < S.traders.length; i++) {
+    const t = S.traders[i], def = TRADER_MAP[t.id];
+    if (!def.hand) continue;
+    const r = def.hand(ctx, t);
+    if (r) ({ chips, mult } = await applyEffect(r, i, null, chips, mult));
+  }
+
+  // 3. trader multipliers
+  let zero = false;
+  for (let i = 0; i < S.traders.length; i++) {
+    const t = S.traders[i], def = TRADER_MAP[t.id];
+    if (!def.final) continue;
+    const r = def.final(ctx, t);
+    if (!r) continue;
+    if (r.zero) {
+      zero = true;
+      fireTrader(i);
+      popup(traderEl(i), '爆仓！', 'bad');
+      await sleep(450);
+    } else {
+      ({ chips, mult } = await applyEffect(r, i, null, chips, mult));
+    }
+  }
+
+  // 4. boss: rate hike
+  if (bossActive('hike')) {
+    mult = Math.max(1, Math.floor(mult / 2));
+    setCM(chips, mult);
+    popup($('#mult'), '加息 ÷2', 'bad');
+    await sleep(450);
+  }
+
+  const gained = zero ? 0 : Math.floor(chips * mult);
+  S.bestHand = Math.max(S.bestHand, gained);
+  S.handsPlayed++;
+  await countScore(gained);
+
+  S.handsLeft--;
+  S.firstHand = false;
+
+  // market moves
+  marketTick();
+  if (bossActive('short')) {
+    const si = crashTopSector();
+    renderMarket();
+    popup(document.querySelectorAll('.sector')[si], '做空报告 -25%', 'bad');
+  }
+
+  await sleep(500);
+  played.innerHTML = '';
+
+  if (S.score >= S.target) {
+    busy = false;
+    winBlind();
+    return;
+  }
+  if (S.handsLeft <= 0) {
+    busy = false;
+    gameOver();
+    return;
+  }
+  drawUp();
+  setCM(0, 0);
+  $('#handName').innerHTML = '&nbsp;';
+  busy = false;
+  renderAll();
+}
+
+async function applyEffect(r, i, cardEl_, chips, mult) {
+  fireTrader(i);
+  const anchor = cardEl_ || traderEl(i);
+  if (r.chips) { chips += r.chips; popup(anchor, '+' + r.chips, 'chips'); }
+  if (r.mult) { mult += r.mult; popup(traderEl(i), '+' + r.mult + ' 倍', 'mult'); }
+  if (r.xmult) { mult = Math.round(mult * r.xmult * 10) / 10; popup(traderEl(i), '×' + r.xmult, 'xmult'); }
+  if (r.money) { S.money += r.money; popup(traderEl(i), '+$' + r.money, 'money'); renderTopbar(); }
+  setCM(chips, mult);
+  await sleep(300);
+  return { chips, mult };
+}
+
+async function countScore(gained) {
+  const from = S.score, to = S.score + gained;
+  const steps = 18;
+  for (let i = 1; i <= steps; i++) {
+    S.score = Math.floor(from + (to - from) * (i / steps));
+    renderScore();
+    await sleep(22);
+  }
+  S.score = to;
+  renderScore();
+  popup($('#scoreNow'), '+' + fmt(gained), gained ? 'money' : 'bad');
+}
+
+function discardCards() {
+  if (busy || !selected.size || S.discardsLeft <= 0) return;
+  S.hand = S.hand.filter(c => !selected.has(c.id));
+  selected.clear();
+  S.discardsLeft--;
+  S.traders.forEach((t, i) => {
+    const def = TRADER_MAP[t.id];
+    if (def.onDiscard) { def.onDiscard(t); fireTrader(i); popup(traderEl(i), '+1 倍', 'mult'); }
+  });
+  marketTick();
+  drawUp();
+  renderAll();
+}
+
+/* ---------- Blind end ---------- */
+function interestCap() { return hasTrader('dividend') ? 10 : 5; }
+
+function winBlind() {
+  const reward = BLIND_REWARD[S.blind];
+  const handsBonus = S.handsLeft;
+  const interest = Math.min(interestCap(), Math.floor(S.money / 5));
+  const total = reward + handsBonus + interest;
+  S.money += total;
+  saveBest();
+
+  const finalWin = !S.endless && S.ante === 8 && S.blind === 2;
+  const bName = isBoss() ? S.boss.name : BLIND_NAME[S.blind];
+
+  openModal(`
+    <h2>${bName}达成</h2>
+    <div class="sub">季度 ${S.ante} · 收益 ${fmt(S.score)} / 目标 ${fmt(S.target)}</div>
+    <div class="row"><span>关卡奖励</span><span>+$${reward}</span></div>
+    <div class="row"><span>剩余出牌 ×${handsBonus}</span><span>+$${handsBonus}</span></div>
+    <div class="row"><span>现金利息（每 $5 给 $1，上限 $${interestCap()}）</span><span>+$${interest}</span></div>
+    <div class="row"><b>合计</b><b style="color:var(--gold)">+$${total} → $${S.money}</b></div>
+    <div class="actions">
+      ${finalWin
+        ? `<button class="btn-gold" onclick="victory()">查看年报</button>`
+        : `<button class="btn-primary" onclick="openShop()">进入交易所</button>`}
+    </div>
+  `);
+}
+
+function victory() {
+  openModal(`
+    <div class="title-screen">
+      <div class="emblem clay">冠</div>
+      <h1>年度最佳基金经理</h1>
+      <div class="tag">你撑过了 8 个季度！最高单手收益 ${fmt(S.bestHand)}</div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn-primary" onclick="S.endless=true; openShop()">继续无尽模式</button>
+        <button onclick="closeModal(); newRun()">新的一局</button>
+      </div>
+    </div>
+  `);
+}
+
+function gameOver() {
+  saveBest();
+  const best = loadBest();
+  renderAll();
+  openModal(`
+    <div class="title-screen">
+      <div class="emblem">📉</div>
+      <h1>爆仓离场</h1>
+      <div class="tag">季度 ${S.ante} · ${isBoss() ? S.boss.name : BLIND_NAME[S.blind]}：收益 ${fmt(S.score)} / 目标 ${fmt(S.target)}</div>
+      <div class="row"><span>最高单手收益</span><span>${fmt(S.bestHand)}</span></div>
+      <div class="row"><span>历史最远</span><span>季度 ${best.ante}</span></div>
+      <div class="row"><span>历史最高单手</span><span>${fmt(best.hand)}</span></div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn-primary" onclick="closeModal(); newRun()">重新入市</button>
+      </div>
+    </div>
+  `);
+}
+
+function advance() {
+  closeModal();
+  S.blind++;
+  if (S.blind > 2) {
+    S.blind = 0;
+    S.ante++;
+    S.boss = pick(BOSSES);
+    const r = Math.random();
+    S.regime = r < 0.38 ? 'bull' : r < 0.72 ? 'range' : 'bear';
+  }
+  startBlind();
+}
+
+function showBlindIntro() {
+  const reg = REGIMES[S.regime];
+  if (isBoss()) {
+    openModal(`
+      <div class="emblem">${S.boss.icon}</div>
+      <h2 class="center">宏观事件：${S.boss.name}</h2>
+      <div class="sub center">${S.boss.desc}${S.halted >= 0 ? `（停牌板块：${SECTORS[S.halted].name}）` : ''}</div>
+      <div class="row"><span>季度</span><span>${S.ante}${S.endless ? '（无尽）' : ' / 8'}</span></div>
+      <div class="row"><span>业绩目标</span><span style="color:var(--gold)">${fmt(S.target)}</span></div>
+      <div class="row"><span>市场</span><span>${reg.name}</span></div>
+      <div class="row"><span>过关奖励</span><span>$${BLIND_REWARD[2]}</span></div>
+      <div class="actions"><button class="btn-danger" onclick="closeModal()">硬着头皮开盘</button></div>
+    `);
+  } else {
+    openModal(`
+      <h2>季度 ${S.ante}${S.endless ? '（无尽）' : ' / 8'} · ${BLIND_NAME[S.blind]}</h2>
+      <div class="sub">当前是<b>${reg.name}</b>：${reg.desc}</div>
+      <div class="row"><span>业绩目标</span><span style="color:var(--gold)">${fmt(S.target)}</span></div>
+      <div class="row"><span>出牌 / 调仓</span><span>${S.handsLeft} / ${S.discardsLeft}</span></div>
+      <div class="row"><span>过关奖励</span><span>$${BLIND_REWARD[S.blind]}</span></div>
+      <div class="row"><span>本季度 Boss</span><span>${S.boss.icon} ${S.boss.name}：${S.boss.desc}</span></div>
+      <div class="actions"><button class="btn-primary" onclick="closeModal()">开盘</button></div>
+    `);
+  }
+}
+
+/* ---------- Shop ---------- */
+function rollShop() {
+  const owned = new Set(S.traders.map(t => t.id));
+  const pool = shuffle(TRADERS.filter(t => !owned.has(t.id)));
+  const items = pool.slice(0, 2).map(t => ({ kind: 'trader', id: t.id, cost: t.cost }));
+  shuffle(HAND_ORDER).slice(0, 2).forEach(h => items.push({ kind: 'etf', id: h, cost: 3 }));
+  return items;
+}
+
+function openShop() {
+  shopState = { items: rollShop(), rerollCost: 5 };
+  renderShop();
+}
+
+function renderShop() {
+  const itemsHtml = shopState.items.map((it, i) => {
+    if (it.kind === 'trader') {
+      const d = TRADER_MAP[it.id];
+      return `<div class="item ${it.sold ? 'sold' : ''}">
+        <div class="tag">交易员 · 被动</div>
+        <div class="ic">${d.icon}</div>
+        <div class="nm">${d.name}</div>
+        <div class="ds">${traderDesc(d)}</div>
+        <button class="btn-gold" onclick="buy(${i})" ${S.money < it.cost || S.traders.length >= MAX_TRADERS ? 'disabled' : ''}>
+          ${S.traders.length >= MAX_TRADERS ? '席位已满' : '雇佣 $' + it.cost}</button>
+      </div>`;
+    }
+    const h = HANDS[it.id];
+    return `<div class="item ${it.sold ? 'sold' : ''}">
+      <div class="tag">ETF · 一次性</div>
+      <div class="ic">◆</div>
+      <div class="nm">${h.name} ETF</div>
+      <div class="ds">「${h.name}」(${h.poker}) 升到 Lv.${S.levels[it.id] + 1}：+${h.lc} 收益、+${h.lm} 倍率</div>
+      <button class="btn-gold" onclick="buy(${i})" ${S.money < it.cost ? 'disabled' : ''}>买入 $${it.cost}</button>
+    </div>`;
+  }).join('');
+
+  const ownedHtml = S.traders.length
+    ? S.traders.map((t, i) => {
+        const d = TRADER_MAP[t.id];
+        return `<div class="item"><div class="ic">${d.icon}</div><div class="nm">${d.name}</div>
+          <div class="ds">${traderDesc(d, t)}</div>
+          <button onclick="sellTrader(${i})">卖出 +$${Math.floor(d.cost / 2)}</button></div>`;
+      }).join('')
+    : '<div class="sub">还没有交易员</div>';
+
+  openModal(`
+    <h2>交易所</h2>
+    <div class="sub">现金 <b style="color:var(--gold)">$${S.money}</b> · 交易员席位 ${S.traders.length}/${MAX_TRADERS}</div>
+    <div class="shop-grid">${itemsHtml}</div>
+    <h4>我的交易员</h4>
+    <div class="shop-grid">${ownedHtml}</div>
+    <div class="actions">
+      <button onclick="reroll()" ${S.money < shopState.rerollCost ? 'disabled' : ''}>刷新 $${shopState.rerollCost}</button>
+      <button class="btn-primary" onclick="advance()">下一关 →</button>
+    </div>
+  `);
+  renderTopbar();
+  renderTraders();
+}
+
+function buy(i) {
+  const it = shopState.items[i];
+  if (it.sold || S.money < it.cost) return;
+  if (it.kind === 'trader') {
+    if (S.traders.length >= MAX_TRADERS) return;
+    S.traders.push({ id: it.id });
+  } else {
+    S.levels[it.id]++;
+  }
+  S.money -= it.cost;
+  it.sold = true;
+  renderShop();
+}
+
+function sellTrader(i) {
+  const d = TRADER_MAP[S.traders[i].id];
+  S.money += Math.floor(d.cost / 2);
+  S.traders.splice(i, 1);
+  renderShop();
+}
+
+function reroll() {
+  if (S.money < shopState.rerollCost) return;
+  S.money -= shopState.rerollCost;
+  shopState.rerollCost++;
+  shopState.items = rollShop();
+  renderShop();
+}
+
+/* ---------- Persistence ---------- */
+function loadBest() {
+  try { return JSON.parse(localStorage.getItem('bullrun-best')) || { ante: 0, hand: 0 }; }
+  catch { return { ante: 0, hand: 0 }; }
+}
+function saveBest() {
+  const b = loadBest();
+  localStorage.setItem('bullrun-best', JSON.stringify({ ante: Math.max(b.ante, S.ante), hand: Math.max(b.hand, S.bestHand) }));
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  renderTopbar();
+  renderMarket();
+  renderTraders();
+  renderScore();
+  renderHand();
+  renderPreview();
+  renderControls();
+}
+
+function renderTopbar() {
+  const bName = isBoss() ? S.boss.name : BLIND_NAME[S.blind];
+  const stats = [
+    ['', '季度', `${S.ante}${S.endless ? '' : '/8'}`],
+    ['', '关卡', bName],
+    ['target', '业绩目标', fmt(S.target)],
+    ['money', '现金', '$' + S.money],
+    ['hands', '出牌', S.handsLeft],
+    ['discards', '调仓', S.discardsLeft],
+    ['', '牌库', `${S.drawPile.length}/${S.deck.length}`],
+  ];
+  $('#topbar').innerHTML = stats.map(([c, k, v]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+}
+
+function buildSectors() {
+  $('#sectors').innerHTML = SECTORS.map((s, i) => `
+    <div class="sector" data-i="${i}">
+      <div class="sector-head">
+        <span class="name"><i class="dot" style="background:${s.color}"></i>${s.name}</span>
+        <span class="coef" id="coef${i}"></span>
+      </div>
+      <canvas id="cv${i}"></canvas>
+    </div>`).join('');
+}
+
+function renderMarket() {
+  const reg = REGIMES[S.regime];
+  $('#regime').innerHTML = `<span class="badge ${S.regime}">${reg.name[0]}</span><div>${reg.name}<small>${reg.desc}</small></div>`;
+  $('#tickCount').textContent = `T+${S.ticks}`;
+  const cs = getComputedStyle(document.body);
+  const upC = cs.getPropertyValue('--up').trim(), dnC = cs.getPropertyValue('--down').trim();
+  S.market.forEach((m, i) => {
+    const raw = rawCoef(i), eff = coef(i);
+    const arrow = m.mom >= 0 ? '▲' : '▼';
+    const el = $('#coef' + i);
+    const flipped = eff !== raw;
+    el.className = 'coef ' + (eff.toFixed(2) >= '1.00' ? 'up' : 'down');
+    el.innerHTML = `<span class="${m.mom >= 0 ? 'up' : 'down'}" style="font-size:10px">${arrow}</span> ×${eff.toFixed(2)}${flipped ? ' 🦈' : ''}`;
+    document.querySelector(`.sector[data-i="${i}"]`).classList.toggle('halted', S.halted === i);
+    drawCandles($('#cv' + i), m.candles, upC, dnC);
+  });
+}
+
+function drawCandles(cv, candles, upC, dnC) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d');
+  g.scale(dpr, dpr);
+  g.clearRect(0, 0, w, h);
+  let lo = Infinity, hi = -Infinity;
+  candles.forEach(k => { lo = Math.min(lo, k.l); hi = Math.max(hi, k.h); });
+  lo = Math.min(lo, 95); hi = Math.max(hi, 105);
+  const y = v => h - 3 - (v - lo) / (hi - lo) * (h - 6);
+  // baseline at 100 (= ×1.00)
+  g.strokeStyle = 'rgba(60,45,25,.18)';
+  g.setLineDash([3, 3]);
+  g.beginPath(); g.moveTo(0, y(100)); g.lineTo(w, y(100)); g.stroke();
+  g.setLineDash([]);
+  const n = 28, cw = w / n;
+  candles.forEach((k, i) => {
+    const x = (n - candles.length + i) * cw + cw / 2;
+    const col = k.c >= k.o ? upC : dnC;
+    g.strokeStyle = col; g.fillStyle = col;
+    g.beginPath(); g.moveTo(x, y(k.h)); g.lineTo(x, y(k.l)); g.stroke();
+    const top = y(Math.max(k.o, k.c)), bot = y(Math.min(k.o, k.c));
+    g.fillRect(x - cw * 0.32, top, cw * 0.64, Math.max(1, bot - top));
+  });
+}
+
+function traderEl(i) { return document.querySelector(`.trader[data-i="${i}"]`); }
+function fireTrader(i) {
+  const el = traderEl(i);
+  if (!el) return;
+  el.classList.add('fire');
+  setTimeout(() => el.classList.remove('fire'), 280);
+}
+
+function renderTraders() {
+  let html = '';
+  for (let i = 0; i < MAX_TRADERS; i++) {
+    const t = S.traders[i];
+    if (!t) { html += `<div class="trader empty">空席位</div>`; continue; }
+    const d = TRADER_MAP[t.id];
+    html += `<div class="trader" data-i="${i}" title="${traderDesc(d, t)}">
+      <div class="ic">${d.icon}</div><div class="nm">${d.name}</div><div class="ds">${traderDesc(d, t)}</div></div>`;
+  }
+  $('#traders').innerHTML = html;
+  $('#traderCount').textContent = `${S.traders.length}/${MAX_TRADERS}`;
+}
+
+function renderScore() {
+  $('#scoreNow').textContent = fmt(S.score);
+  $('#scoreTarget').textContent = fmt(S.target);
+  $('#progressBar').style.width = Math.min(100, S.score / S.target * 100) + '%';
+}
+
+function setCM(c, m) {
+  $('#chips').textContent = fmt(c);
+  $('#mult').textContent = Number.isInteger(m) ? m : m.toFixed(1);
+}
+
+function cardEl(c) {
+  const s = SECTORS[c.sector];
+  const v = cardChips(c);
+  const div = document.createElement('div');
+  div.className = 'card' + (selected.has(c.id) ? ' sel' : '') + (c.sector === S.halted ? ' halted' : '');
+  div.dataset.id = c.id;
+  div.title = `${s.names[c.rank - 2]}（${s.tickers[c.rank - 2]}）· ${s.name}`;
+  div.style.setProperty('--sc', s.color);
+  const cls = coef(c.sector).toFixed(2) >= '1.00' ? 'up' : 'down';
+  div.innerHTML = `
+    <div class="rk">${RANK_LABEL(c.rank)}</div>
+    <div class="sc">${s.name}</div>
+    <div class="tk">${s.tickers[c.rank - 2]}<small>${s.names[c.rank - 2]}</small></div>
+    <div class="cv ${cls}">+${v}</div>`;
+  return div;
+}
+
+function renderHand() {
+  const hand = S.hand.slice().sort(sortMode === 'rank'
+    ? (a, b) => b.rank - a.rank || a.sector - b.sector
+    : (a, b) => a.sector - b.sector || b.rank - a.rank);
+  const box = $('#hand');
+  box.innerHTML = '';
+  hand.forEach(c => {
+    const el = cardEl(c);
+    if (!dealt.has(c.id)) { el.classList.add('new'); dealt.add(c.id); }
+    el.addEventListener('click', () => toggleCard(c.id));
+    box.appendChild(el);
+  });
+  renderControls();
+}
+
+function renderPreview() {
+  if (busy) return;
+  const cards = selectedCards();
+  const ev = evaluate(cards);
+  if (!ev) { $('#handName').innerHTML = '&nbsp;'; setCM(0, 0); return; }
+  const b = handBase(ev.type);
+  $('#handName').innerHTML = `${HANDS[ev.type].name}<small>${HANDS[ev.type].poker} · Lv.${S.levels[ev.type]}</small>`;
+  setCM(b.chips, b.mult);
+}
+
+function renderControls() {
+  $('#btnPlay').disabled = busy || !selected.size || S.handsLeft <= 0;
+  $('#btnDiscard').disabled = busy || !selected.size || S.discardsLeft <= 0;
+}
+
+function popup(el, text, cls) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const p = document.createElement('div');
+  p.className = 'popup ' + cls;
+  p.textContent = text;
+  p.style.left = (r.left + r.width / 2) + 'px';
+  p.style.top = r.top + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 900);
+}
+
+function openModal(html) { $('#modal').innerHTML = html; $('#modalBg').classList.add('show'); }
+function closeModal() { $('#modalBg').classList.remove('show'); }
+
+function showLevels() {
+  const rows = HAND_ORDER.slice().reverse().map(k => {
+    const h = HANDS[k], b = handBase(k);
+    return `<tr><td><b>${h.name}</b></td><td>${h.poker}</td><td>Lv.${S.levels[k]}</td>
+      <td style="color:var(--chips)">${b.chips}</td><td style="color:var(--mult)">×${b.mult}</td></tr>`;
+  }).join('');
+  openModal(`
+    <h2>牌型表</h2>
+    <div class="sub">出牌收益 =（牌型基础收益 + 每张计分牌的收益）× 倍率。每张牌的收益 = 点数 × 所在板块的系数。</div>
+    <table class="levels"><tr><th>牌型</th><th>扑克</th><th>等级</th><th>收益</th><th>倍率</th></tr>${rows}</table>
+    <div class="actions"><button class="btn-primary" onclick="closeModal()">知道了</button></div>
+  `);
+}
+
+function showTitle() {
+  const best = loadBest();
+  openModal(`
+    <div class="title-screen">
+      <div class="emblem clay">牛</div>
+      <h1>牛市牌局</h1>
+      <div class="tag">BULL RUN · 用打牌的方式炒美股</div>
+      <ul class="rules">
+        <li>每张牌是一只<b>股票</b>：花色是板块（科技、金融、能源、消费），点数是市值。</li>
+        <li>选最多 5 张凑出牌型「建仓」，收益 =（牌型收益 + 每张牌收益）× 倍率。</li>
+        <li>每张牌的收益 = 点数 × <b>板块系数</b>。出牌或调仓后行情都会变动，挑涨的板块出手。</li>
+        <li>撑过 8 个季度，每季度 3 关：小目标、大目标、宏观 Boss。</li>
+        <li>过关赚钱，去交易所雇佣<b>交易员</b>（被动加成）、买 <b>ETF</b>（升级牌型）。</li>
+      </ul>
+      <div class="sub" style="margin-top:10px">股价走势为随机模拟 · 历史最远：季度 ${best.ante || '-'}</div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn-primary big" style="padding:12px 32px;font-size:16px" onclick="closeModal(); newRun()">敲钟开盘</button>
+      </div>
+    </div>
+  `);
+}
+
+/* ---------- Wiring ---------- */
+$('#btnPlay').addEventListener('click', playHand);
+$('#btnDiscard').addEventListener('click', discardCards);
+$('#btnSortRank').addEventListener('click', () => { sortMode = 'rank'; renderHand(); });
+$('#btnSortSector').addEventListener('click', () => { sortMode = 'sector'; renderHand(); });
+$('#btnLevels').addEventListener('click', () => { if (!busy && !$('#modalBg').classList.contains('show')) showLevels(); });
+$('#btnColors').addEventListener('click', () => {
+  document.body.classList.toggle('cn-colors');
+  localStorage.setItem('bullrun-cncolors', document.body.classList.contains('cn-colors') ? '1' : '0');
+  if (S) { renderMarket(); renderHand(); }
+});
+window.addEventListener('resize', () => S && renderMarket());
+
+if (localStorage.getItem('bullrun-cncolors') === '1') document.body.classList.add('cn-colors');
+buildSectors();
+// A throwaway run renders the board behind the title screen.
+newRun();
+closeModal();
+showTitle();
+</script>
+</body>
+</html>
