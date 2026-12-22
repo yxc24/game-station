@@ -1,0 +1,8 @@
+# 只上传网页本身；其余文件不进网站
+/*
+!/index.html
+!/css
+!/js
+!/games
+.DS_Store
+/games/bull-run/tools
