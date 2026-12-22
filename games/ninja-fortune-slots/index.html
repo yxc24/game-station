@@ -161,6 +161,25 @@ body{
 #toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#2a1010; border:1px solid var(--red);
   color:#ffc9c9; padding:9px 18px; border-radius:12px; font-size:13px; z-index:70; display:none;}
 </style>
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+@media (max-width:640px){
+  #hdr{padding-left:44px;}
+  #logo{font-size:19px; letter-spacing:.5px;}
+  .icoBtn{width:42px; height:42px;}
+  #betBox button{width:42px;}
+}
+/* landscape phones: reels left, controls right */
+@media (max-height:520px) and (orientation:landscape){
+  #app{width:100%; height:100dvh; display:grid; column-gap:16px; align-content:center;
+    grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto auto auto;
+    padding:8px 12px 8px calc(56px + env(safe-area-inset-left,0px));}
+  #stage{grid-column:1; grid-row:1 / 6;}
+  #grid{height:calc(100dvh - 16px); max-width:58vw;}
+  .cell{font-size:clamp(18px,7.5vh,34px);}
+  #hdr,#fsBanner,#infoBar,#ctrls,#subCtrls{grid-column:2;}
+}
+</style>
 </head>
 <body>
 <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>

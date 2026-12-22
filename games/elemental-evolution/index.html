@@ -208,6 +208,31 @@
             font-style: italic;
         }
     </style>
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+        canvas { touch-action: none; }
+        body { height: 100dvh; }
+        .touch-only { display: none; }
+        #tool-btn {
+            position: absolute; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 10;
+            min-width: 0; padding: 13px 18px; border-radius: 999px; font-size: 15px;
+            background: rgba(40, 40, 40, .92); border: 1px solid rgba(255, 255, 255, .25);
+        }
+        #tool-btn.erase { background: #a85a1c; }
+        @media (pointer: coarse) {
+            .mouse-only { display: none; }
+            .touch-only { display: block; }
+            input[type="range"] { height: 10px; }
+            input[type="range"]::-webkit-slider-thumb { width: 24px !important; height: 24px !important; }
+        }
+        @media (max-width: 640px), (max-height: 520px) {
+            #ui-container { top: 58px; left: 8px; width: min(280px, calc(100vw - 56px)); max-height: calc(100dvh - 76px); box-sizing: border-box; }
+            #ui-container.minimized { width: 44px; height: 44px; }
+            #stats-bar { top: 9px; right: 8px; gap: 6px; }
+            .stat-card { padding: 6px 10px; font-size: 15px; gap: 5px; min-width: 0; }
+            #message-overlay { width: 92vw; font-size: clamp(28px, 9vw, 60px); }
+        }
+</style>
 </head>
 <body>
     <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
@@ -243,8 +268,10 @@
 
         <div class="legend">
             <div><strong>地形操作:</strong></div>
-            <div class="tutorial">🖱️ <strong>左键拖拽</strong>: 绘制岩石墙壁</div>
-            <div class="tutorial">🖱️ <strong>右键拖拽</strong>: 擦除岩石</div>
+            <div class="tutorial mouse-only">🖱️ <strong>左键拖拽</strong>: 绘制岩石墙壁</div>
+            <div class="tutorial mouse-only">🖱️ <strong>右键拖拽</strong>: 擦除岩石</div>
+            <div class="tutorial touch-only">👆 <strong>手指拖动</strong>: 绘制岩石墙壁</div>
+            <div class="tutorial touch-only">🧽 <strong>右下角按钮</strong>: 切换绘制 / 擦除</div>
             <div style="margin-top:8px;"><strong>机制:</strong></div>
             <div class="legend-row">🔥 > 🌿 > 💧 > 🔥</div>
             <div class="legend-row">👾 击杀一切，碰撞50次后消失</div>
@@ -257,6 +284,7 @@
         <div class="stat-card stat-grass">🌿 <span id="count-grass">0</span></div>
     </div>
 
+    <button id="tool-btn" class="touch-only" type="button" aria-pressed="false">🪨 绘制</button>
     <div id="message-overlay"></div>
     <canvas id="gameCanvas"></canvas>
 
@@ -751,7 +779,9 @@
 
     // --- 绘制地形 ---
     function handleMouseDraw() {
-        if (mouse.x < 300 && mouse.y < 600 && !uiMinimized) return;
+        // 拖到控制面板下面时不画
+        const panel = document.getElementById('ui-container').getBoundingClientRect();
+        if (mouse.x < panel.right && mouse.x > panel.left && mouse.y < panel.bottom && mouse.y > panel.top) return;
 
         if (mouse.isDown) {
             if (mouse.button === 0) { 
@@ -835,20 +865,36 @@
     });
 
     // 鼠标事件
-    canvas.addEventListener('mousedown', e => {
+    // pointer 事件同时支持鼠标和手指；手指没有右键，用工具按钮切换擦除
+    let eraseMode = false;
+    const toolBtn = document.getElementById('tool-btn');
+    toolBtn.addEventListener('click', () => {
+        eraseMode = !eraseMode;
+        toolBtn.textContent = eraseMode ? '🧽 擦除' : '🪨 绘制';
+        toolBtn.classList.toggle('erase', eraseMode);
+        toolBtn.setAttribute('aria-pressed', eraseMode);
+    });
+    canvas.addEventListener('pointerdown', e => {
+        if (!e.isPrimary) return;
         mouse.isDown = true;
         mouse.x = e.clientX;
         mouse.y = e.clientY;
-        mouse.button = e.button;
+        mouse.button = (e.pointerType !== 'mouse' && eraseMode) ? 2 : e.button;
+        handleMouseDraw(); // 轻点一下也要生效
     });
-    canvas.addEventListener('mousemove', e => {
+    canvas.addEventListener('pointermove', e => {
+        if (!e.isPrimary) return;
         mouse.x = e.clientX;
         mouse.y = e.clientY;
+        if (mouse.isDown && e.pointerType !== 'mouse') handleMouseDraw();
     });
-    window.addEventListener('mouseup', () => {
-        mouse.isDown = false;
-    });
+    ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => {
+        if (e.isPrimary) mouse.isDown = false;
+    }));
     canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    // 小屏幕默认收起面板，把场地留出来
+    if (matchMedia('(max-width: 640px), (max-height: 520px)').matches) toggleUI();
 
     initGame();
 

@@ -8,6 +8,30 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+@media (max-width: 640px) {
+    .z-app { padding: 12px !important; }
+    .z-title { top: 14px !important; }
+    .z-lighter { margin: 56px 0 8px !important; height: max(290px, calc(100dvh - 392px)) !important; }
+    .z-panel { height: 304px !important; }
+    .z-panel .custom-scrollbar { padding: 14px 18px !important; }
+}
+/* short portrait phones: shrink the lighter so the controls stay on screen */
+@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) {
+    .z-title p { display: none; }
+    .z-lighter { margin: 48px 0 4px !important; height: max(190px, calc(100dvh - 376px)) !important; }
+    .z-lighter > div:first-child { transform: scale(.72); flex: none; }
+}
+/* landscape phones: lighter left, panel right */
+@media (max-height: 520px) and (orientation: landscape) {
+    .z-app { flex-direction: row !important; gap: 24px; padding: 8px 16px 8px 56px !important; }
+    .z-title { display: none; }
+    .z-lighter { margin: 0 !important; height: 340px !important; flex: 1; }
+    .z-panel { flex: 1.2; height: calc(100dvh - 24px) !important; max-height: 340px; }
+    .z-panel .custom-scrollbar { padding: 14px 18px !important; }
+}
+</style>
 </head>
 <body>
     <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
@@ -418,17 +442,17 @@
 
           return (
             <div
-              className={`flex flex-col items-center justify-center min-h-screen bg-neutral-900 text-neutral-100 p-4 select-none overflow-hidden font-sans transition-transform duration-100 ${boomTriggered ? 'animate-shake' : ''}`}
+              className={`flex flex-col items-center justify-center min-h-[100dvh] bg-neutral-900 text-neutral-100 p-4 z-app select-none overflow-hidden font-sans transition-transform duration-100 ${boomTriggered ? 'animate-shake' : ''}`}
               onClick={handleInteraction}
             >
               <div className={`fixed inset-0 bg-white pointer-events-none z-[100] transition-opacity duration-500 ${boomTriggered ? 'opacity-80' : 'opacity-0'}`}></div>
 
-              <div className="absolute top-8 left-0 w-full text-center pointer-events-none z-10">
+              <div className="absolute top-8 left-0 w-full text-center pointer-events-none z-10 z-title">
                 <h1 className="text-4xl font-black tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-b from-neutral-200 to-neutral-600 drop-shadow-sm font-serif opacity-90">IGNIS</h1>
                 <p className="text-xs text-neutral-500 tracking-widest mt-2 uppercase">Customizer Edition</p>
               </div>
 
-              <div className="relative w-full max-w-sm h-96 flex flex-col items-center justify-center mb-6 mt-12">
+              <div className="relative w-full max-w-sm h-96 flex flex-col items-center justify-center mb-6 mt-12 z-lighter">
                 <div className="relative w-40 h-64 perspective-1000">
 
                   {/* Cigarette */}
@@ -566,7 +590,7 @@
               </div>
 
               {/* Control Panel */}
-              <div className="w-full max-w-md bg-neutral-800/80 backdrop-blur-xl rounded-3xl border border-white/5 shadow-2xl overflow-hidden transition-all duration-300 flex flex-col h-64">
+              <div className="w-full max-w-md bg-neutral-800/80 backdrop-blur-xl rounded-3xl border border-white/5 shadow-2xl overflow-hidden transition-all duration-300 flex flex-col h-64 z-panel">
                 <div className="flex border-b border-white/5 shrink-0">
                   {[
                     { id: 'play',   icon: <Flame size={16} />,   label: 'Play' },
@@ -584,7 +608,7 @@
                 <div className="flex-1 p-6 overflow-y-auto custom-scrollbar relative">
 
                   {activeTab === 'play' && (
-                    <div className="space-y-4 h-full flex flex-col justify-center">
+                    <div className="space-y-4 min-h-full flex flex-col justify-center">
                       <div className="flex justify-center gap-2 mb-2">
                         <button onClick={handleBlow} disabled={!isOpen}
                           className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all w-16 h-16 border border-neutral-700/50 ${isOpen ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300' : 'opacity-30 bg-neutral-900 cursor-not-allowed text-neutral-600'}`}>

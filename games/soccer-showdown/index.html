@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Soccer Showdown</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -34,7 +35,7 @@
   }
   .diffbtn:hover { background:#2a7a2a; transform:scale(1.04); }
   .diffbtn small { display:block; font-weight:400; color:#9c9; font-size:12px; margin-top:3px; }
-  #controls { margin-top:22px; color:#8a8; font-size:13px; line-height:1.7; }
+  .howto { margin-top:22px; color:#8a8; font-size:13px; line-height:1.7; }
   kbd { background:#243824; border:1px solid #486; border-radius:4px; padding:1px 7px; font-size:12px; }
   #commentary {
     height:22px; text-align:center; width:960px; color:#ffd76b;
@@ -49,14 +50,62 @@
   #endscreen p { color:#bbb; margin-bottom:24px; font-size:18px; }
   .hidden { display:none !important; }
 </style>
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+  .touch { display:none !important; }
+  @media (pointer:coarse) {
+    .touch { display:block !important; }
+    .keys { display:none !important; }
+  }
+  /* any screen narrower/shorter than the 960px pitch */
+  @media (max-width:980px), (max-height:660px) {
+    body { min-height:100dvh; }
+    #wrap { width:min(100vw, 960px, calc((100dvh - 84px) * 960 / 560)); }
+    canvas { width:100%; height:auto; }
+    #hud, #commentary { width:min(100%, 960px); }
+  }
+  @media (max-width:640px), (max-height:520px) {
+    #hud { padding:4px 10px; gap:10px; }
+    #stambar, #powbar { width:64px; }
+    .hudlabel { font-size:9px; letter-spacing:0; }
+    .scorebox { font-size:18px; letter-spacing:0; white-space:nowrap; }
+    #menu, #endscreen { position:fixed; border-radius:0; padding:56px 16px 16px; overflow-y:auto; justify-content:flex-start; z-index:30; }
+    #menu > :first-child, #endscreen > :first-child { margin-top:auto; }
+    #menu > :last-child, #endscreen > :last-child { margin-bottom:auto; }
+    h1 { font-size:30px; }
+    .sub { margin-bottom:12px; font-size:14px; }
+  }
+  #touchpad { touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  @media (pointer:coarse) {
+    body { overflow:hidden; touch-action:manipulation; }
+    #touchpad { display:flex !important; justify-content:space-between; align-items:center; width:100%; padding:18px 20px; }
+    #stick { width:136px; height:136px; border-radius:50%; background:rgba(255,255,255,.1); border:2px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; flex:none; }
+    #knob { width:60px; height:60px; border-radius:50%; background:rgba(255,255,255,.55); pointer-events:none; }
+    #tbtns { position:relative; width:170px; height:150px; flex:none; }
+    #tbtns button { position:absolute; border-radius:50%; border:2px solid rgba(255,255,255,.4); color:#fff; font-weight:700; font-size:13px; }
+    #tShoot { width:88px; height:88px; right:0; bottom:0; background:rgba(230,80,30,.75); font-size:15px !important; }
+    #tPass { width:66px; height:66px; left:0; bottom:4px; background:rgba(40,120,220,.75); }
+    #tRun { width:58px; height:58px; right:58px; top:0; background:rgba(60,60,60,.75); }
+    #tRun.on { background:#3aa83a; border-color:#7CFC00; }
+    #tShoot:active, #tPass:active { filter:brightness(1.35); }
+  }
+  /* landscape phones: pitch fills the height, controls float over the corners */
+  @media (pointer:coarse) and (orientation:landscape) and (max-height:520px) {
+    #wrap { width:min(100vw, calc((100dvh - 40px) * 960 / 560)); }
+    #hud { position:relative; width:min(calc(100% - 110px), 620px); padding:2px 0; height:38px; }
+    #commentary { position:fixed; top:40px; pointer-events:none; text-shadow:0 1px 3px #000; }
+    #touchpad { position:fixed; inset:auto 0 0 0; padding:0 calc(14px + env(safe-area-inset-right,0px)) 12px calc(14px + env(safe-area-inset-left,0px)); pointer-events:none; opacity:.7; }
+    #stick, #tbtns button { pointer-events:auto; }
+  }
+</style>
 </head>
 <body>
 <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
 <div id="hud">
-  <div><div class="hudlabel">Stamina (Shift)</div><div id="stambar"><div id="stamfill"></div></div></div>
+  <div><div class="hudlabel">Stamina <span class="keys">(Shift)</span></div><div id="stambar"><div id="stamfill"></div></div></div>
   <div class="scorebox"><span class="blue">YOU</span> <span id="score">0 : 0</span> <span class="red">CPU</span></div>
   <div style="text-align:center"><div class="hudlabel">Time</div><div id="clock" style="font-size:20px;font-weight:700">0:00</div></div>
-  <div><div class="hudlabel">Shot power (hold Space)</div><div id="powbar"><div id="powfill"></div></div></div>
+  <div><div class="hudlabel">Shot power <span class="keys">(hold Space)</span></div><div id="powbar"><div id="powfill"></div></div></div>
 </div>
 <div id="wrap">
   <canvas id="c" width="960" height="560"></canvas>
@@ -67,7 +116,11 @@
     <button class="diffbtn" data-d="1">🟡 SEMI-PRO<small>A fair fight</small></button>
     <button class="diffbtn" data-d="2">🟠 CHAMPIONS<small>Fast, smart, and they pass around you</small></button>
     <button class="diffbtn" data-d="3">🔴 GALÁCTICOS<small>Good luck. You'll need it.</small></button>
-    <div id="controls">
+    <div class="howto touch">
+      Left thumb moves. Hold <b>SHOOT</b> and release to shoot or tackle.<br>
+      <b>PASS</b> to a teammate, tap <b>RUN</b> to toggle sprint. Turn your phone sideways for a bigger pitch.
+    </div>
+    <div class="howto keys">
       <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> move &nbsp; <kbd>Space</kbd> hold &amp; release to shoot / tackle &nbsp;
       <kbd>X</kbd> pass &nbsp; <kbd>Shift</kbd> sprint<br>
       You always control the glowing player nearest the ball. 2-minute match.
@@ -80,6 +133,14 @@
   </div>
 </div>
 <div id="commentary"></div>
+<div id="touchpad" class="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="tbtns">
+    <button id="tRun" type="button">RUN</button>
+    <button id="tPass" type="button">PASS</button>
+    <button id="tShoot" type="button">SHOOT</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -188,13 +249,47 @@ function kickBall(from, tx, ty, power, spread){
 addEventListener('keydown', e=>{
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   keys[e.key.toLowerCase()] = true;
-  if (e.key===' ' && !charging && state==='play'){ charging = true; powCharge = 0.3; }
+  if (e.key===' ') startCharge();
 });
 addEventListener('keyup', e=>{
   keys[e.key.toLowerCase()] = false;
-  if (e.key===' ' && charging){ doShoot(); charging=false; powCharge=0; }
+  if (e.key===' ') releaseCharge();
   if (e.key.toLowerCase()==='x' && state==='play') doPass();
 });
+function startCharge(){ if (!charging && state==='play'){ charging = true; powCharge = 0.3; } }
+function releaseCharge(){ if (charging){ doShoot(); charging=false; powCharge=0; } }
+
+// touch: floating stick on the left, buttons on the right
+const stick = { id:null, x:0, y:0 };
+let sprintOn = false;
+(function(){
+  const base = document.getElementById('stick'), knob = document.getElementById('knob');
+  const run = document.getElementById('tRun'), shoot = document.getElementById('tShoot');
+  function move(e){
+    const r = base.getBoundingClientRect(), max = r.width/2;
+    let dx = (e.clientX - r.left - max)/max, dy = (e.clientY - r.top - max)/max;
+    const m = Math.hypot(dx,dy);
+    if (m>1){ dx/=m; dy/=m; }
+    const dead = m < 0.22;
+    stick.x = dead?0:dx; stick.y = dead?0:dy;
+    knob.style.transform = `translate(${dx*max*0.6}px, ${dy*max*0.6}px)`;
+  }
+  function end(e){
+    if (e.pointerId!==stick.id) return;
+    stick.id=null; stick.x=stick.y=0; knob.style.transform='';
+  }
+  base.addEventListener('pointerdown', e=>{ e.preventDefault(); stick.id=e.pointerId; base.setPointerCapture(e.pointerId); move(e); });
+  base.addEventListener('pointermove', e=>{ if (e.pointerId===stick.id) move(e); });
+  base.addEventListener('pointerup', end);
+  base.addEventListener('pointercancel', end);
+  shoot.addEventListener('pointerdown', e=>{ e.preventDefault(); shoot.setPointerCapture(e.pointerId); startCharge(); });
+  shoot.addEventListener('pointerup', releaseCharge);
+  shoot.addEventListener('pointercancel', ()=>{ charging=false; powCharge=0; });
+  document.getElementById('tPass').addEventListener('pointerdown', e=>{ e.preventDefault(); if (state==='play') doPass(); });
+  run.addEventListener('pointerdown', e=>{ e.preventDefault(); setSprint(!sprintOn); });
+  document.getElementById('touchpad').addEventListener('contextmenu', e=>e.preventDefault());
+})();
+function setSprint(on){ sprintOn = on; document.getElementById('tRun').classList.toggle('on', on); }
 
 function doShoot(){
   if (state!=='play') return;
@@ -401,10 +496,11 @@ function update(dt){
   // user movement
   const up = keys['w']||keys['arrowup'], dn = keys['s']||keys['arrowdown'];
   const lf = keys['a']||keys['arrowleft'], rt = keys['d']||keys['arrowright'];
-  const sprinting = (keys['shift']) && stamina>0.05;
+  if (sprintOn && stamina<=0.05) setSprint(false);
+  const sprinting = (keys['shift'] || sprintOn) && stamina>0.05;
   let spd = sprinting ? 3.3 : 2.3;
   if (charging) spd *= 0.6;
-  let mx = (rt?1:0)-(lf?1:0), my = (dn?1:0)-(up?1:0);
+  let mx = (rt?1:0)-(lf?1:0) || stick.x, my = (dn?1:0)-(up?1:0) || stick.y;
   if (mx||my){
     const m = Math.hypot(mx,my);
     mx/=m; my/=m;
@@ -568,11 +664,17 @@ function render(){
 }
 
 // ---------- loop ----------
+const STEP = 1/60;
+let acc = 0;
 function loop(t){
   requestAnimationFrame(loop); // schedule first so an error can never kill the game loop
-  const dt = Math.min(0.05, (t-lastT)/1000 || 0.016);
+  // speeds are per step, so step at a fixed 60/s: 120Hz phones would otherwise run at double speed
+  acc = Math.min(0.05, acc + ((t-lastT)/1000 || STEP));
   lastT = t;
-  try { update(dt); render(); }
+  try {
+    while (acc >= STEP*0.9){ update(STEP); acc -= STEP; }
+    render();
+  }
   catch(e){ console.error('game tick error:', e); }
 }
 requestAnimationFrame(loop);
@@ -581,7 +683,7 @@ requestAnimationFrame(loop);
 document.querySelectorAll('.diffbtn[data-d]').forEach(b=>{
   b.onclick = ()=>{
     diff = DIFFS[+b.dataset.d];
-    scoreYou=0; scoreCpu=0; timeLeft = diff.matchLen; stamina=1;
+    scoreYou=0; scoreCpu=0; timeLeft = diff.matchLen; stamina=1; setSprint(false);
     document.getElementById('score').textContent='0 : 0';
     resetPositions(0);
     document.getElementById('menu').classList.add('hidden');

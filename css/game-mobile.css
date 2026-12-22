@@ -1,0 +1,18 @@
+/* Shared phone tweaks for the self-contained games.
+   On small screens the "← Game Station" pill shrinks to a round arrow so it
+   stops covering game headers. */
+@media (max-width: 640px), (max-height: 520px) {
+  a[href="../../index.html"] {
+    top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+    left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+    width: 40px; height: 40px;
+    padding: 0 !important;
+    justify-content: center;
+    font-size: 0 !important;
+    border-radius: 50% !important;
+  }
+  a[href="../../index.html"]::before { content: "←"; font: 600 19px/1 system-ui, sans-serif; }
+}
+@media (hover: none) {
+  button, a { -webkit-tap-highlight-color: transparent; }
+}

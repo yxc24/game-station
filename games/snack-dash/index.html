@@ -103,6 +103,20 @@
   /* short screens: the back link would cover the health bar mid-run (🏠 returns to the menu, where it shows) */
   @media (max-height:540px) { body:has(#menu.hidden) > a[href="../../index.html"] { display:none !important; } }
 </style>
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+  .overlay { touch-action:pan-y; }
+  /* portrait phones: menus use the whole screen, buttons sit below the picture instead of on it */
+  @media (max-width:640px) and (orientation:portrait) {
+    #wrap { height:100dvh; }
+    #menu, #gameover { position:fixed; border-radius:0; padding:60px 12px 20px; gap:14px; }
+    .touch .tbtn { position:fixed; bottom:calc(24px + env(safe-area-inset-bottom,0px)); }
+    #btnDash { bottom:calc(126px + env(safe-area-inset-bottom,0px)); }
+    #topBtns { bottom:-54px; }
+    #devPanel { position:fixed; }
+    .pill { padding:9px 14px; }
+  }
+</style>
 </head>
 <body>
 <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
