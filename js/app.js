@@ -81,6 +81,33 @@ const games = [
     path: "games/bomberman/index.html",
     playtime: "5–15 min",
     icon: "💣"
+  },
+  {
+    id: "soccer-showdown",
+    title: "Soccer Showdown",
+    genre: "Sports",
+    color: "#1a2f1a",
+    path: "games/soccer-showdown/index.html",
+    playtime: "2 min",
+    icon: "⚽"
+  },
+  {
+    id: "ninja-fortune-slots",
+    title: "Ninja Fortune Slots",
+    genre: "Casino",
+    color: "#0b0e17",
+    path: "games/ninja-fortune-slots/index.html",
+    playtime: "∞",
+    icon: "🥷"
+  },
+  {
+    id: "snack-dash",
+    title: "Snack Dash!",
+    genre: "Runner",
+    color: "#ffe9f3",
+    path: "games/snack-dash/index.html",
+    playtime: "5–10 min",
+    icon: "🐰"
   }
 ];
 
@@ -111,7 +138,7 @@ function updateCount() {
 /* ---- Featured card ---- */
 function renderFeatured(game) {
   featCard.innerHTML = `
-    <div class="featured-card-art" style="background:radial-gradient(ellipse at 50% 65%, ${game.color}55 0%, ${game.color}18 65%), ${game.color}0d;">
+    <div class="featured-card-art">
       <span class="card-art-icon card-art-icon--lg" aria-hidden="true">${game.icon || '🎮'}</span>
     </div>
     <div class="featured-card-info">
@@ -149,7 +176,7 @@ function renderGrid() {
     card.setAttribute('aria-label', `Play ${game.title}`);
 
     card.innerHTML = `
-      <div class="card-art" style="background:radial-gradient(ellipse at 50% 65%, ${game.color}44 0%, ${game.color}14 70%), ${game.color}0a;">
+      <div class="card-art">
         <span class="card-art-icon" aria-hidden="true">${game.icon || '🎮'}</span>
       </div>
       <div class="card-body">

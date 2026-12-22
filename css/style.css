@@ -1,34 +1,37 @@
 /* ============================================
-   GAME STATION — Minimalist Japanese Style
+   GAME STATION — Japanese Minimalist Style
    ============================================ */
 
 /* --- Tokens --- */
 :root {
-  --bg:           #F7F5F0;
-  --surface:      #FFFFFF;
-  --surface-dim:  #F0EDE6;
-  --border:       #E2DDD4;
-  --border-light: #EDEAE3;
+  --paper:      #ECE7DD;
+  --surface:    #F7F4EE;
+  --surface-2:  #FCFAF5;
 
-  --text-1:       #0D0D0B;
-  --text-2:       #5A5751;
-  --text-3:       #9C9890;
+  --ink:        #46413A;
+  --ink-2:      #6F685C;
+  --ink-3:      #A39A8A;
 
-  --accent:       #C93027;
-  --accent-soft:  #F5ECEA;
+  --line:       #DCD5C7;
+  --line-soft:  #E7E1D5;
 
-  --radius-sm:    4px;
-  --radius-md:    8px;
-  --radius-lg:    12px;
+  --clay:       #A9624A;
+  --clay-soft:  color-mix(in srgb, var(--clay) 12%, var(--surface));
+  --sage:       #79866A;
+  --sage-soft:  color-mix(in srgb, var(--sage) 12%, var(--surface));
+  --gold:       #BFA15C;
 
-  --space-xs:     0.5rem;
-  --space-sm:     1rem;
-  --space-md:     2rem;
-  --space-lg:     4rem;
-  --space-xl:     7rem;
+  --radius-sm:  6px;
+  --radius-md:  10px;
+  --radius-lg:  14px;
 
-  --font-sans:    'Outfit', system-ui, sans-serif;
-  --font-mono:    'DM Mono', 'Courier New', monospace;
+  --space-xs:   0.5rem;
+  --space-sm:   1rem;
+  --space-md:   2rem;
+  --space-lg:   4rem;
+  --space-xl:   7rem;
+
+  --font-sans:  "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 
   --ease-out:     cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out:  cubic-bezier(0.65, 0, 0.35, 1);
@@ -50,8 +53,8 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--bg);
-  color: var(--text-1);
+  background-color: var(--paper);
+  color: var(--ink);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -93,10 +96,10 @@ svg {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+  background-color: color-mix(in srgb, var(--paper) 88%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .header-inner {
@@ -110,7 +113,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  color: var(--text-1);
+  color: var(--ink);
   transition: opacity 0.2s;
 }
 
@@ -119,7 +122,7 @@ svg {
 .logo-mark {
   width: 26px;
   height: 26px;
-  color: var(--text-1);
+  color: var(--ink);
 }
 
 .logo-text {
@@ -139,19 +142,20 @@ svg {
   padding: 0.375rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 400;
-  color: var(--text-2);
+  color: var(--ink-2);
   border-radius: var(--radius-sm);
   transition: color 0.2s, background-color 0.2s;
 }
 
 .nav-link:hover {
-  color: var(--text-1);
-  background-color: var(--border-light);
+  color: var(--ink);
+  background-color: var(--line-soft);
 }
 
 .nav-link.active {
-  color: var(--text-1);
+  color: var(--ink);
   font-weight: 500;
+  background-color: var(--surface);
 }
 
 .settings-btn {
@@ -161,7 +165,7 @@ svg {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  color: var(--text-2);
+  color: var(--ink-2);
   transition: color 0.2s, background-color 0.2s;
   margin-left: 0.25rem;
 }
@@ -169,8 +173,8 @@ svg {
 .settings-btn svg { width: 18px; height: 18px; }
 
 .settings-btn:hover {
-  color: var(--text-1);
-  background-color: var(--border-light);
+  color: var(--ink);
+  background-color: var(--line-soft);
 }
 
 /* ============================================
@@ -191,9 +195,8 @@ svg {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.75rem;
-  font-family: var(--font-mono);
-  color: var(--text-3);
-  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   margin-bottom: 1.5rem;
 }
@@ -203,22 +206,22 @@ svg {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--accent);
+  background-color: var(--clay);
 }
 
 .hero-title {
   font-size: clamp(3rem, 7vw, 5.5rem);
   font-weight: 300;
   line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: var(--text-1);
+  letter-spacing: -0.02em;
+  color: var(--ink);
   margin-bottom: 1.5rem;
 }
 
 .hero-subtitle {
   font-size: 1.0625rem;
   font-weight: 300;
-  color: var(--text-2);
+  color: var(--ink-2);
   max-width: 36ch;
 }
 
@@ -226,14 +229,13 @@ svg {
   height: 1px;
   background: linear-gradient(
     to right,
-    var(--accent) 0%,
-    var(--border) 30%,
+    var(--clay) 0%,
+    var(--line) 30%,
     transparent 100%
   );
   max-width: 1160px;
   margin-inline: auto;
   padding-inline: var(--space-md);
-  /* Override padding-inline to stretch edge-to-edge within container */
 }
 
 /* ============================================
@@ -250,25 +252,24 @@ svg {
 
 .section-label {
   font-size: 0.6875rem;
-  font-family: var(--font-mono);
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
 .section-line {
   flex: 1;
   height: 1px;
-  background-color: var(--border);
+  background-color: var(--line);
 }
 
 .section-count {
   font-size: 0.75rem;
-  font-family: var(--font-mono);
-  color: var(--text-3);
+  color: var(--ink-3);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================
@@ -284,23 +285,25 @@ svg {
   grid-template-columns: 1fr 1fr;
   gap: 0;
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  transition: box-shadow 0.3s var(--ease-out);
+  transition: background-color 0.2s;
 }
 
 .featured-card:hover {
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.06);
+  background-color: color-mix(in srgb, var(--surface) 92%, var(--ink) 8%);
 }
 
 .featured-card-art {
   min-height: 320px;
-  background-color: var(--surface-dim);
+  background-color: var(--surface-2);
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1px);
+  background-size: 14px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--line);
 }
 
 .art-grid {
@@ -313,15 +316,15 @@ svg {
   display: block;
   width: 28px;
   height: 28px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--line);
   border-radius: var(--radius-sm);
 }
 
 .art-grid span:nth-child(2),
 .art-grid span:nth-child(5),
 .art-grid span:nth-child(8) {
-  border-color: var(--border-light);
-  background-color: var(--bg);
+  border-color: var(--line-soft);
+  background-color: var(--paper);
 }
 
 .featured-card-info {
@@ -336,12 +339,11 @@ svg {
   display: inline-block;
   width: fit-content;
   font-size: 0.6875rem;
-  font-family: var(--font-mono);
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent);
-  background-color: var(--accent-soft);
+  color: var(--clay);
+  background-color: var(--clay-soft);
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm);
 }
@@ -349,15 +351,15 @@ svg {
 .featured-title {
   font-size: 2rem;
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: 1.15;
-  color: var(--text-1);
+  color: var(--ink);
 }
 
 .featured-desc {
   font-size: 0.9375rem;
   font-weight: 300;
-  color: var(--text-2);
+  color: var(--ink-2);
   line-height: 1.6;
   max-width: 38ch;
 }
@@ -373,8 +375,8 @@ svg {
   align-items: center;
   gap: 0.375rem;
   font-size: 0.8125rem;
-  font-family: var(--font-mono);
-  color: var(--text-3);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .meta-item svg {
@@ -386,7 +388,7 @@ svg {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background-color: var(--border);
+  background-color: var(--line);
 }
 
 .play-btn {
@@ -396,20 +398,19 @@ svg {
   padding: 0.75rem 1.5rem;
   font-size: 0.9375rem;
   font-weight: 500;
-  color: #fff;
-  background-color: var(--accent);
+  color: var(--surface-2);
+  background-color: var(--clay);
   border-radius: var(--radius-md);
   width: fit-content;
-  transition: opacity 0.2s, transform 0.15s var(--ease-out);
+  transition: background-color 0.2s;
 }
 
 .play-btn:hover:not(:disabled) {
-  opacity: 0.88;
-  transform: translateY(-1px);
+  background-color: color-mix(in srgb, var(--clay) 88%, black 6%);
 }
 
 .play-btn:active:not(:disabled) {
-  transform: translateY(0);
+  background-color: color-mix(in srgb, var(--clay) 80%, black 10%);
 }
 
 .play-btn svg {
@@ -418,8 +419,8 @@ svg {
 }
 
 .play-btn:disabled {
-  background-color: var(--border);
-  color: var(--text-3);
+  background-color: var(--line);
+  color: var(--ink-3);
   cursor: not-allowed;
 }
 
@@ -435,10 +436,10 @@ svg {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background-color: var(--border);
+  background-color: var(--line);
 }
 
 .game-card {
@@ -450,30 +451,31 @@ svg {
 }
 
 .game-card:hover:not(.game-card--empty) {
-  background-color: var(--surface-dim);
+  background-color: var(--paper);
 }
 
 .card-art {
   aspect-ratio: 4 / 3;
+  background-color: var(--surface-2);
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1px);
+  background-size: 14px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .placeholder-art {
-  background-color: var(--surface-dim);
+  background-color: var(--paper);
   background-image:
-    linear-gradient(var(--border-light) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border-light) 1px, transparent 1px);
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
 .art-dot-grid {
   width: 48px;
   height: 48px;
-  background-image: radial-gradient(circle, var(--border) 1.5px, transparent 1.5px);
-  background-size: 12px 12px;
 }
 
 .card-body {
@@ -487,14 +489,14 @@ svg {
 .card-title {
   font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--text-1);
+  color: var(--ink);
   line-height: 1.3;
 }
 
 .card-genre {
   font-size: 0.75rem;
-  font-family: var(--font-mono);
-  color: var(--text-3);
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
 }
 
 .card-footer {
@@ -512,8 +514,8 @@ svg {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background-color: var(--accent);
-  color: #fff;
+  background-color: var(--clay);
+  color: var(--surface-2);
   opacity: 0;
   transform: scale(0.85);
   transition: opacity 0.2s, transform 0.2s var(--ease-out);
@@ -528,14 +530,14 @@ svg {
 
 .card-empty-label {
   font-size: 0.75rem;
-  font-family: var(--font-mono);
-  color: var(--text-3);
-  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .game-card--empty {
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 /* ============================================
@@ -544,7 +546,7 @@ svg {
 
 .footer {
   margin-top: auto;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding-block: var(--space-md);
 }
 
@@ -562,7 +564,7 @@ svg {
   gap: 0.5rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .footer-brand .logo-mark {
@@ -572,7 +574,7 @@ svg {
 
 .footer-note {
   font-size: 0.8125rem;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-weight: 300;
 }
 
@@ -583,10 +585,10 @@ svg {
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--line);
   border-radius: 99px;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
 
 /* ============================================
    RESPONSIVE
@@ -605,7 +607,7 @@ svg {
   .featured-card-art {
     min-height: 200px;
     border-right: none;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
   }
 
   .featured-card-info {
@@ -631,19 +633,11 @@ svg {
    GAME CARD (populated — added via JS)
    ============================================ */
 
-.game-card--active .card-art {
-  background-image: none;
-}
-
-.game-card--active:hover {
-  background-color: var(--surface-dim);
-}
-
 .card-art-icon {
   font-size: 2.75rem;
   line-height: 1;
   display: block;
-  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.18));
+  filter: drop-shadow(0 2px 8px rgba(70, 65, 58, 0.16));
   transition: transform 0.25s var(--ease-out), filter 0.25s;
   user-select: none;
 }
@@ -653,6 +647,6 @@ svg {
 }
 
 .game-card:hover .card-art-icon {
-  transform: scale(1.1) translateY(-3px);
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.22));
+  transform: scale(1.08) translateY(-2px);
+  filter: drop-shadow(0 4px 12px rgba(70, 65, 58, 0.2));
 }

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Soccer Showdown</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: radial-gradient(circle at 50% 30%, #1a2f1a, #0a120a);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color:#fff; display:flex; flex-direction:column; align-items:center;
+    min-height:100vh; justify-content:center; user-select:none;
+  }
+  #wrap { position:relative; }
+  canvas { display:block; border-radius:10px; box-shadow:0 10px 50px rgba(0,0,0,.6); }
+  #hud {
+    display:flex; justify-content:space-between; align-items:center;
+    width:960px; padding:10px 6px; font-size:15px;
+  }
+  .scorebox { font-size:26px; font-weight:700; letter-spacing:2px; }
+  .blue { color:#5aa9ff; } .red { color:#ff6b6b; }
+  #menu, #endscreen {
+    position:absolute; inset:0; background:rgba(5,15,5,.88);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:10px; z-index:10; text-align:center;
+  }
+  h1 { font-size:44px; margin-bottom:6px; text-shadow:0 3px 12px #000; }
+  h1 span { color:#7CFC00; }
+  .sub { color:#aaa; margin-bottom:24px; }
+  .diffbtn {
+    width:280px; margin:6px; padding:13px; font-size:17px; font-weight:600;
+    border:2px solid #3a5; background:rgba(20,60,20,.6); color:#fff;
+    border-radius:8px; cursor:pointer; transition:.15s;
+  }
+  .diffbtn:hover { background:#2a7a2a; transform:scale(1.04); }
+  .diffbtn small { display:block; font-weight:400; color:#9c9; font-size:12px; margin-top:3px; }
+  #controls { margin-top:22px; color:#8a8; font-size:13px; line-height:1.7; }
+  kbd { background:#243824; border:1px solid #486; border-radius:4px; padding:1px 7px; font-size:12px; }
+  #commentary {
+    height:22px; text-align:center; width:960px; color:#ffd76b;
+    font-size:14px; font-style:italic; margin-top:4px;
+  }
+  #stambar { width:120px; height:10px; background:#222; border-radius:5px; overflow:hidden; border:1px solid #444; }
+  #stamfill { height:100%; width:100%; background:linear-gradient(90deg,#3f6,#ff4); transition:width .1s; }
+  #powbar { width:120px; height:10px; background:#222; border-radius:5px; overflow:hidden; border:1px solid #444; }
+  #powfill { height:100%; width:0%; background:linear-gradient(90deg,#fa0,#f30); }
+  .hudlabel { font-size:11px; color:#888; margin-bottom:2px; text-transform:uppercase; letter-spacing:1px; }
+  #endscreen h2 { font-size:38px; margin-bottom:10px; }
+  #endscreen p { color:#bbb; margin-bottom:24px; font-size:18px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
+<div id="hud">
+  <div><div class="hudlabel">Stamina (Shift)</div><div id="stambar"><div id="stamfill"></div></div></div>
+  <div class="scorebox"><span class="blue">YOU</span> <span id="score">0 : 0</span> <span class="red">CPU</span></div>
+  <div style="text-align:center"><div class="hudlabel">Time</div><div id="clock" style="font-size:20px;font-weight:700">0:00</div></div>
+  <div><div class="hudlabel">Shot power (hold Space)</div><div id="powbar"><div id="powfill"></div></div></div>
+</div>
+<div id="wrap">
+  <canvas id="c" width="960" height="560"></canvas>
+  <div id="menu">
+    <h1>⚽ SOCCER <span>SHOWDOWN</span></h1>
+    <div class="sub">4-a-side arcade football — first to outscore the machine</div>
+    <button class="diffbtn" data-d="0">🟢 AMATEUR HOUR<small>Slow defenders, sleepy goalkeeper</small></button>
+    <button class="diffbtn" data-d="1">🟡 SEMI-PRO<small>A fair fight</small></button>
+    <button class="diffbtn" data-d="2">🟠 CHAMPIONS<small>Fast, smart, and they pass around you</small></button>
+    <button class="diffbtn" data-d="3">🔴 GALÁCTICOS<small>Good luck. You'll need it.</small></button>
+    <div id="controls">
+      <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> move &nbsp; <kbd>Space</kbd> hold &amp; release to shoot / tackle &nbsp;
+      <kbd>X</kbd> pass &nbsp; <kbd>Shift</kbd> sprint<br>
+      You always control the glowing player nearest the ball. 2-minute match.
+    </div>
+  </div>
+  <div id="endscreen" class="hidden">
+    <h2 id="endtitle"></h2>
+    <p id="endsub"></p>
+    <button class="diffbtn" onclick="showMenu()">Play again</button>
+  </div>
+</div>
+<div id="commentary"></div>
+
+<script>
+"use strict";
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const FIELD = { x:20, y:20, w:W-40, h:H-40 };
+const GOAL_H = 130, GOAL_TOP = H/2 - GOAL_H/2, GOAL_BOT = H/2 + GOAL_H/2;
+
+const DIFFS = [
+  { name:'Amateur Hour', spd:1.5, react:0.45, acc:0.30, gk:0.45, pass:0.25, matchLen:120 },
+  { name:'Semi-Pro',     spd:1.85, react:0.7,  acc:0.55, gk:0.68, pass:0.5,  matchLen:120 },
+  { name:'Champions',    spd:2.15, react:0.88, acc:0.78, gk:0.85, pass:0.75, matchLen:120 },
+  { name:'Galácticos',   spd:2.4,  react:1.0,  acc:0.92, gk:1.0,  pass:0.9,  matchLen:120 },
+];
+let diff = DIFFS[1];
+
+// ---------- audio ----------
+let AC = null;
+function beep(freq, dur, type='square', vol=0.08) {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + dur);
+  } catch(e){}
+}
+function whistle(){ beep(2200,.4,'sine',.06); setTimeout(()=>beep(2200,.25,'sine',.06),450); }
+function goalSound(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle',.1), i*110)); }
+
+// ---------- state ----------
+const keys = {};
+let state = 'menu'; // menu | kickoff | play | goalpause | end
+let scoreYou = 0, scoreCpu = 0, timeLeft = 120, lastT = 0, pauseTimer = 0;
+let powCharge = 0, charging = false;
+let commentTimer = 0;
+
+const COMMENTS_GOAL_YOU = ["GOOOAL! The crowd goes wild!","What a strike! Top bins!","The keeper never saw it coming!","Sensational finish!"];
+const COMMENTS_GOAL_CPU = ["The machines strike back...","Ouch. Defensive lapse there.","CPU celebrates in binary.","They carved you open like a Sunday roast."];
+const COMMENTS_SAVE = ["Great save by the keeper!","Denied!","Fingertips!"];
+function comment(txt){ document.getElementById('commentary').textContent = txt; commentTimer = 3.5; }
+
+class Player {
+  constructor(x,y,team,isGK,home){
+    this.x=x; this.y=y; this.vx=0; this.vy=0;
+    this.team=team; this.isGK=isGK;
+    this.home = home || {x,y};
+    this.r = 13;
+    this.cool = 0; // tackle/kick cooldown
+    this.faceX = team===0?1:-1; this.faceY = 0;
+  }
+}
+
+let players = [], ball, controlled = null;
+let stamina = 1;
+
+function resetPositions(kickoffTeam){
+  players = [];
+  const cy = H/2;
+  // team 0 = you (left), team 1 = cpu (right)
+  players.push(new Player(FIELD.x+18, cy, 0, true));                       // your GK
+  players.push(new Player(W*0.28, cy-110, 0, false));
+  players.push(new Player(W*0.28, cy+110, 0, false));
+  players.push(new Player(W*0.42, cy, 0, false));
+  players.push(new Player(FIELD.x+FIELD.w-18, cy, 1, true));               // cpu GK
+  players.push(new Player(W*0.72, cy-110, 1, false));
+  players.push(new Player(W*0.72, cy+110, 1, false));
+  players.push(new Player(W*0.58, cy, 1, false));
+  ball = { x:W/2, y:H/2, vx:0, vy:0, r:7, owner:null };
+  if (kickoffTeam === 1) { players[7].x = W/2+22; }
+  else { players[3].x = W/2-22; }
+  controlled = players[3];
+  powCharge = 0; charging = false;
+}
+
+// ---------- helpers ----------
+const dist = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+function clampField(p, pad){
+  pad = pad ?? p.r;
+  p.x = Math.max(FIELD.x+pad, Math.min(FIELD.x+FIELD.w-pad, p.x));
+  p.y = Math.max(FIELD.y+pad, Math.min(FIELD.y+FIELD.h-pad, p.y));
+}
+function nearest(team, pt, excludeGK=true){
+  let best=null, bd=1e9;
+  for (const p of players){
+    if (p.team!==team) continue;
+    if (excludeGK && p.isGK) continue;
+    const d = dist(p, pt);
+    if (d<bd){ bd=d; best=p; }
+  }
+  return best;
+}
+
+function kickBall(from, tx, ty, power, spread){
+  const ang = Math.atan2(ty-from.y, tx-from.x) + (Math.random()-0.5)*spread;
+  ball.vx = Math.cos(ang)*power;
+  ball.vy = Math.sin(ang)*power;
+  ball.owner = null;
+  from.cool = 0.35;
+  beep(180+power*20, .08, 'square', .05);
+}
+
+// ---------- input ----------
+addEventListener('keydown', e=>{
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  keys[e.key.toLowerCase()] = true;
+  if (e.key===' ' && !charging && state==='play'){ charging = true; powCharge = 0.3; }
+});
+addEventListener('keyup', e=>{
+  keys[e.key.toLowerCase()] = false;
+  if (e.key===' ' && charging){ doShoot(); charging=false; powCharge=0; }
+  if (e.key.toLowerCase()==='x' && state==='play') doPass();
+});
+
+function doShoot(){
+  if (state!=='play') return;
+  const p = controlled;
+  if (ball.owner === p){
+    // shoot toward facing dir, biased toward goal if roughly facing it
+    let tx = p.x + p.faceX*300, ty = p.y + p.faceY*300;
+    const goalY = Math.max(GOAL_TOP+15, Math.min(GOAL_BOT-15, p.y));
+    if (p.faceX > 0.3) { tx = FIELD.x+FIELD.w; ty = goalY + p.faceY*90; }
+    kickBall(p, tx, ty, 6 + powCharge*9, 0.06);
+  } else if (dist(p, ball) < 30 && ball.owner && ball.owner.team===1){
+    // tackle
+    if (Math.random() < 0.75){
+      ball.owner = null;
+      ball.vx = (Math.random()-0.5)*4; ball.vy = (Math.random()-0.5)*4;
+      comment("Crunching tackle! Ball's loose!");
+      beep(120,.1,'sawtooth',.06);
+    }
+    p.cool = 0.3;
+  }
+}
+function doPass(){
+  const p = controlled;
+  if (ball.owner !== p) return;
+  let best=null, bd=1e9;
+  for (const m of players){
+    if (m.team!==0 || m===p || m.isGK) continue;
+    const d = dist(p,m);
+    if (d<bd){ bd=d; best=m; }
+  }
+  if (best){
+    const lead = 0.25*bd;
+    kickBall(p, best.x + best.faceX*0 + (best.x>p.x?lead*0.3:0), best.y, Math.min(5+bd*0.02, 9), 0.03);
+  }
+}
+
+// ---------- AI ----------
+function cpuAI(dt){
+  const cpus = players.filter(p=>p.team===1 && !p.isGK);
+  const cpuHasBall = ball.owner && ball.owner.team===1;
+  // only chase when the ball is loose or the other team has it —
+  // never chase a teammate who's dribbling
+  const chaser = cpuHasBall ? null : nearest(1, ball);
+  for (const p of cpus){
+    if (p.cool>0) continue;
+    let tx, ty, spd = diff.spd;
+    if (ball.owner === p){
+      // dribble toward your goal
+      tx = FIELD.x; ty = Math.max(GOAL_TOP+20, Math.min(GOAL_BOT-20, p.y));
+      const dGoal = p.x - FIELD.x;
+      // pressured? consider pass
+      const threat = nearest(0, p);
+      if (threat && dist(threat,p) < 45 && Math.random() < diff.pass*dt*3){
+        let mate=null, md=1e9;
+        for (const m of cpus){ if (m!==p){ const d=dist(p,m); if (d<md && m.x < p.x + 120){ md=d; mate=m; } } }
+        if (mate){ kickBall(p, mate.x, mate.y, Math.min(5+md*0.02,9), 0.05); continue; }
+      }
+      // shoot?
+      if (dGoal < 240 && Math.random() < diff.react*dt*2.2){
+        const aimY = GOAL_TOP + 20 + Math.random()*(GOAL_H-40);
+        const spread = (1-diff.acc)*0.35;
+        kickBall(p, FIELD.x, aimY, 9+Math.random()*4, spread);
+        continue;
+      }
+    } else if (p === chaser){
+      // chase ball (with reaction-based prediction)
+      tx = ball.x + ball.vx*8*diff.react;
+      ty = ball.y + ball.vy*8*diff.react;
+    } else if (ball.owner && ball.owner.team===1){
+      // re-check ownership live: the dribbler may have shot/passed earlier
+      // in this same loop, nulling ball.owner (stale flag caused a crash)
+      // teammate has the ball: make a support run AHEAD of the dribbler,
+      // offset vertically so we never crowd him
+      const o = ball.owner;
+      tx = Math.max(FIELD.x+70, o.x - 150);
+      ty = o.y + (p.home.y < H/2 ? -90 : 90);
+      ty = Math.max(FIELD.y+30, Math.min(FIELD.y+FIELD.h-30, ty));
+      spd *= 0.9;
+      // too close to the ball carrier? back off directly away from him
+      if (dist(p, o) < 55){
+        const dx=p.x-o.x, dy=p.y-o.y, dd=Math.hypot(dx,dy)||1;
+        tx = p.x + dx/dd*80; ty = p.y + dy/dd*80;
+      }
+    } else {
+      // hold shape: drift between home and ball
+      tx = p.home.x*0.7 + ball.x*0.3;
+      ty = p.home.y*0.7 + ball.y*0.3;
+      spd *= 0.8;
+    }
+    const d = Math.hypot(tx-p.x, ty-p.y);
+    if (d>2){
+      p.vx = (tx-p.x)/d*spd; p.vy = (ty-p.y)/d*spd;
+      p.x += p.vx; p.y += p.vy;
+      p.faceX = p.vx/spd; p.faceY = p.vy/spd;
+    }
+    clampField(p);
+    // cpu tackle attempt
+    if (ball.owner && ball.owner.team===0 && !ball.owner.isGK && dist(p,ball.owner)<26 && Math.random()<diff.react*dt*2.5){
+      if (Math.random() < 0.35 + diff.acc*0.4){
+        ball.owner=null; ball.vx=(Math.random()-0.5)*5; ball.vy=(Math.random()-0.5)*5;
+        comment("Dispossessed! CPU wins it back.");
+      }
+      p.cool = 0.5;
+    }
+  }
+  // teammates AI (your non-controlled players)
+  for (const p of players){
+    if (p.team!==0 || p.isGK || p===controlled || p.cool>0) continue;
+    let tx, ty, spd = 1.9;
+    if (ball.owner === p){
+      // give it to controlled player-ish: dribble forward a bit then it becomes controlled anyway
+      tx = FIELD.x+FIELD.w; ty = p.y;
+      spd = 2.0;
+    } else if (ball.owner && ball.owner.team===0){
+      // support run: get ahead
+      tx = Math.min(ball.x + 140, FIELD.x+FIELD.w-60);
+      ty = p.home.y*0.4 + ball.y*0.6 + (p.home.y<H/2?-60:60);
+    } else {
+      tx = p.home.x*0.55 + ball.x*0.45;
+      ty = p.home.y*0.55 + ball.y*0.45;
+      spd = 1.7;
+    }
+    const d = Math.hypot(tx-p.x, ty-p.y);
+    if (d>6){
+      p.x += (tx-p.x)/d*spd; p.y += (ty-p.y)/d*spd;
+      p.faceX=(tx-p.x)/d; p.faceY=(ty-p.y)/d;
+    }
+    clampField(p);
+  }
+}
+
+function gkAI(dt){
+  for (const gk of players.filter(p=>p.isGK)){
+    const isCpu = gk.team===1;
+    const lineX = isCpu ? FIELD.x+FIELD.w-18 : FIELD.x+18;
+    const skill = isCpu ? diff.gk : 0.8; // your keeper is decent
+    let ty = H/2;
+    const ballComing = isCpu ? ball.vx>1 : ball.vx<-1;
+    const ballNear = Math.abs(ball.x - lineX) < 260;
+    if (ballNear || ballComing){
+      // predict crossing point
+      if (Math.abs(ball.vx)>0.5){
+        const t = (lineX - ball.x)/ball.vx;
+        // weaker keepers barely predict where the shot will cross the line
+        if (t>0 && t<80) ty = ball.y + ball.vy*t*(0.35+skill*0.6);
+        else ty = ball.y;
+      } else ty = ball.y;
+    }
+    ty = Math.max(GOAL_TOP+12, Math.min(GOAL_BOT-12, ty));
+    const spd = 1.0 + skill*1.7; // slower than a sprinting player
+    const dy = ty-gk.y;
+    gk.y += Math.max(-spd, Math.min(spd, dy * (0.25+skill*0.4)));
+    gk.x = lineX;
+    // gk handles the ball
+    if (gk.cool<=0){
+      const bd = dist(gk, ball);
+      const ballSpeed = Math.hypot(ball.vx, ball.vy);
+      const towardGoal = isCpu ? ball.vx > 2 : ball.vx < -2;
+      const clearY = gk.y < H/2 ? gk.y-80 : gk.y+80;
+      if (!ball.owner && bd < gk.r+ball.r+3){
+        // loose ball: catch & clear — only celebrate if it was a real shot
+        const wasShot = ballSpeed > 5 && towardGoal;
+        kickBall(gk, isCpu? W*0.55 : W*0.45, clearY, 8+Math.random()*3, 0.25);
+        gk.cool = 0.6;
+        if (wasShot) comment(COMMENTS_SAVE[Math.floor(Math.random()*COMMENTS_SAVE.length)]);
+      } else if (ball.owner && ball.owner.team !== gk.team && bd < gk.r+ball.r-2){
+        // dribbler at point-blank range: keeper smothers it
+        ball.owner.cool = 0.4;
+        ball.owner = null;
+        kickBall(gk, isCpu? W*0.55 : W*0.45, clearY, 8+Math.random()*3, 0.25);
+        gk.cool = 0.6;
+        comment("The keeper smothers it at point-blank range!");
+      }
+    }
+  }
+}
+
+// ---------- update ----------
+function update(dt){
+  if (commentTimer>0){ commentTimer-=dt; if(commentTimer<=0) document.getElementById('commentary').textContent=''; }
+  for (const p of players) if (p.cool>0) p.cool -= dt;
+
+  if (state==='kickoff' || state==='goalpause'){
+    pauseTimer -= dt;
+    if (pauseTimer<=0){
+      if (state==='goalpause'){ resetPositions(lastConceded); }
+      state='play';
+    }
+    return;
+  }
+  if (state!=='play') return;
+
+  timeLeft -= dt;
+  if (timeLeft<=0){ endMatch(); return; }
+
+  // auto-switch control to nearest player
+  if (!ball.owner || ball.owner.team!==0 || ball.owner.isGK){
+    const n = nearest(0, ball);
+    if (n && n!==controlled && dist(n,ball) < dist(controlled,ball)-20) controlled = n;
+  } else if (ball.owner.team===0 && !ball.owner.isGK){
+    controlled = ball.owner;
+  }
+
+  // user movement
+  const up = keys['w']||keys['arrowup'], dn = keys['s']||keys['arrowdown'];
+  const lf = keys['a']||keys['arrowleft'], rt = keys['d']||keys['arrowright'];
+  const sprinting = (keys['shift']) && stamina>0.05;
+  let spd = sprinting ? 3.3 : 2.3;
+  if (charging) spd *= 0.6;
+  let mx = (rt?1:0)-(lf?1:0), my = (dn?1:0)-(up?1:0);
+  if (mx||my){
+    const m = Math.hypot(mx,my);
+    mx/=m; my/=m;
+    controlled.x += mx*spd; controlled.y += my*spd;
+    controlled.faceX = mx; controlled.faceY = my;
+    if (sprinting) stamina = Math.max(0, stamina - dt*0.45);
+  }
+  if (!sprinting) stamina = Math.min(1, stamina + dt*0.22);
+  clampField(controlled);
+
+  if (charging) powCharge = Math.min(1, powCharge + dt*1.4);
+
+  // ball physics
+  if (ball.owner){
+    const o = ball.owner;
+    ball.x = o.x + o.faceX*(o.r+6);
+    ball.y = o.y + o.faceY*(o.r+6);
+    ball.vx = 0; ball.vy = 0;
+  } else {
+    ball.x += ball.vx; ball.y += ball.vy;
+    ball.vx *= 0.985; ball.vy *= 0.985;
+    if (Math.abs(ball.vx)<0.05) ball.vx=0;
+    if (Math.abs(ball.vy)<0.05) ball.vy=0;
+    // walls (except goal mouths)
+    if (ball.y < FIELD.y+ball.r){ ball.y=FIELD.y+ball.r; ball.vy*=-0.7; }
+    if (ball.y > FIELD.y+FIELD.h-ball.r){ ball.y=FIELD.y+FIELD.h-ball.r; ball.vy*=-0.7; }
+    const inGoalMouth = ball.y>GOAL_TOP && ball.y<GOAL_BOT;
+    if (ball.x < FIELD.x+ball.r){
+      if (inGoalMouth){ if (ball.x < FIELD.x-2){ goal(1); return; } }
+      else { ball.x=FIELD.x+ball.r; ball.vx*=-0.7; }
+    }
+    if (ball.x > FIELD.x+FIELD.w-ball.r){
+      if (inGoalMouth){ if (ball.x > FIELD.x+FIELD.w+2){ goal(0); return; } }
+      else { ball.x=FIELD.x+FIELD.w-ball.r; ball.vx*=-0.7; }
+    }
+    // pickup: nearest eligible player wins
+    if (Math.hypot(ball.vx,ball.vy) < 7){
+      let cand=null, cd=1e9;
+      for (const p of players){
+        if (p.cool>0 || p.isGK) continue;
+        const d = dist(p,ball);
+        if (d < p.r+ball.r+2 && d < cd){ cd=d; cand=p; }
+      }
+      if (cand) ball.owner = cand;
+    }
+  }
+
+  cpuAI(dt);
+  gkAI(dt);
+
+  // player-player soft collision
+  for (let i=0;i<players.length;i++) for (let j=i+1;j<players.length;j++){
+    const a=players[i], b=players[j], d=dist(a,b);
+    if (d < a.r+b.r && d>0){
+      const push=(a.r+b.r-d)/2, nx=(b.x-a.x)/d, ny=(b.y-a.y)/d;
+      a.x-=nx*push; a.y-=ny*push; b.x+=nx*push; b.y+=ny*push;
+    }
+  }
+
+  document.getElementById('stamfill').style.width = (stamina*100)+'%';
+  document.getElementById('powfill').style.width = (charging?powCharge*100:0)+'%';
+  const t = Math.max(0, Math.ceil(timeLeft));
+  document.getElementById('clock').textContent = Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+}
+
+let lastConceded = 0;
+function goal(scorerTeam){
+  if (scorerTeam===0){ scoreYou++; comment(COMMENTS_GOAL_YOU[Math.floor(Math.random()*4)]); }
+  else { scoreCpu++; comment(COMMENTS_GOAL_CPU[Math.floor(Math.random()*4)]); }
+  goalSound();
+  document.getElementById('score').textContent = scoreYou+' : '+scoreCpu;
+  lastConceded = scorerTeam===0 ? 1 : 0;
+  state='goalpause'; pauseTimer=1.8;
+  goalFlash = 1;
+}
+
+function endMatch(){
+  state='end'; whistle();
+  const es = document.getElementById('endscreen');
+  const title = document.getElementById('endtitle'), sub = document.getElementById('endsub');
+  if (scoreYou>scoreCpu){ title.textContent='🏆 VICTORY!'; title.style.color='#7CFC00';
+    sub.textContent=`You beat the ${diff.name} squad ${scoreYou}–${scoreCpu}. ${diff===DIFFS[3]?'Absolute legend.':'Try a harder difficulty?'}`; }
+  else if (scoreYou<scoreCpu){ title.textContent='💀 DEFEAT'; title.style.color='#ff6b6b';
+    sub.textContent=`The machines win ${scoreCpu}–${scoreYou}. Revenge?`; }
+  else { title.textContent='🤝 DRAW'; title.style.color='#ffd76b';
+    sub.textContent=`${scoreYou}–${scoreCpu}. So close. Run it back.`; }
+  es.classList.remove('hidden');
+}
+
+// ---------- render ----------
+let goalFlash = 0;
+function drawField(){
+  // grass stripes
+  for (let i=0;i<8;i++){
+    ctx.fillStyle = i%2 ? '#2d7a2d' : '#297029';
+    ctx.fillRect(FIELD.x + i*FIELD.w/8, FIELD.y, FIELD.w/8, FIELD.h);
+  }
+  ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=2;
+  ctx.strokeRect(FIELD.x,FIELD.y,FIELD.w,FIELD.h);
+  ctx.beginPath(); ctx.moveTo(W/2,FIELD.y); ctx.lineTo(W/2,FIELD.y+FIELD.h); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2,H/2,60,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2,H/2,3,0,7); ctx.fillStyle='#fff'; ctx.fill();
+  // boxes
+  ctx.strokeRect(FIELD.x, H/2-100, 90, 200);
+  ctx.strokeRect(FIELD.x+FIELD.w-90, H/2-100, 90, 200);
+  // goals
+  ctx.fillStyle='rgba(255,255,255,.25)';
+  ctx.fillRect(FIELD.x-14, GOAL_TOP, 14, GOAL_H);
+  ctx.fillRect(FIELD.x+FIELD.w, GOAL_TOP, 14, GOAL_H);
+  ctx.strokeStyle='#fff';
+  ctx.strokeRect(FIELD.x-14, GOAL_TOP, 14, GOAL_H);
+  ctx.strokeRect(FIELD.x+FIELD.w, GOAL_TOP, 14, GOAL_H);
+}
+function drawPlayer(p){
+  ctx.save();
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.3)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y+p.r*0.7, p.r*0.9, p.r*0.4, 0, 0, 7); ctx.fill();
+  // highlight ring for controlled
+  if (p===controlled && state!=='menu'){
+    ctx.strokeStyle='#7CFC00'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r+5,0,7); ctx.stroke();
+  }
+  const col = p.team===0 ? (p.isGK?'#2bd97c':'#4d9fff') : (p.isGK?'#ffb02e':'#ff5252');
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=2; ctx.stroke();
+  // facing indicator
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(p.x+p.faceX*p.r*0.55, p.y+p.faceY*p.r*0.55, 3.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function render(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#1e5c1e'; ctx.fillRect(0,0,W,H);
+  drawField();
+  if (state!=='menu'){
+    // ball
+    ctx.fillStyle='rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.ellipse(ball.x, ball.y+5, 6,3,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7); ctx.fill();
+    ctx.strokeStyle='#999'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle='#333';
+    ctx.beginPath(); ctx.arc(ball.x-2, ball.y-1, 2, 0, 7); ctx.fill();
+    for (const p of players) drawPlayer(p);
+    if (state==='kickoff'){
+      ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(0,H/2-40,W,80);
+      ctx.fillStyle='#fff'; ctx.font='bold 30px Segoe UI'; ctx.textAlign='center';
+      ctx.fillText('KICKOFF — '+diff.name.toUpperCase(), W/2, H/2+10);
+    }
+  }
+  if (goalFlash>0){
+    ctx.fillStyle=`rgba(255,255,120,${goalFlash*0.35})`;
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=`rgba(255,255,255,${Math.min(1,goalFlash*1.5)})`;
+    ctx.font='bold 64px Segoe UI'; ctx.textAlign='center';
+    ctx.fillText('GOAL!', W/2, H/2-60);
+    goalFlash -= 0.012;
+  }
+}
+
+// ---------- loop ----------
+function loop(t){
+  requestAnimationFrame(loop); // schedule first so an error can never kill the game loop
+  const dt = Math.min(0.05, (t-lastT)/1000 || 0.016);
+  lastT = t;
+  try { update(dt); render(); }
+  catch(e){ console.error('game tick error:', e); }
+}
+requestAnimationFrame(loop);
+
+// ---------- menu ----------
+document.querySelectorAll('.diffbtn[data-d]').forEach(b=>{
+  b.onclick = ()=>{
+    diff = DIFFS[+b.dataset.d];
+    scoreYou=0; scoreCpu=0; timeLeft = diff.matchLen; stamina=1;
+    document.getElementById('score').textContent='0 : 0';
+    resetPositions(0);
+    document.getElementById('menu').classList.add('hidden');
+    document.getElementById('endscreen').classList.add('hidden');
+    state='kickoff'; pauseTimer=1.5;
+    whistle();
+    comment('Match underway on '+diff.name+' difficulty!');
+  };
+});
+function showMenu(){
+  document.getElementById('endscreen').classList.add('hidden');
+  document.getElementById('menu').classList.remove('hidden');
+  state='menu';
+}
+</script>
+</body>
+</html>
