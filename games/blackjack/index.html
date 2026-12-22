@@ -9,6 +9,24 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+/* landscape phones: table on the left, controls on the right, so nothing needs scrolling */
+@media (max-height: 520px) and (orientation: landscape) {
+  #root .bj-root { display: grid; grid-template-columns: minmax(0, 1fr) 264px; grid-template-rows: auto 1fr; }
+  #root .bj-header { grid-column: 1 / -1; padding: 4px 12px 4px 60px; }
+  #root .bj-main { padding: 4px 8px; }
+  #root .bj-table { zoom: .74; gap: 4px; }
+  #root .bj-table > * { min-height: 0; }
+  #root .bj-footer { padding: 8px 12px; display: flex; align-items: center; justify-content: center; }
+  #root .bj-bet { gap: 10px; }
+  #root .bj-bet > * { margin-top: 0; margin-bottom: 0; }
+  #root .bj-chips { gap: 8px; flex-wrap: nowrap; }
+  #root .bj-chips button { width: 48px; height: 48px; flex: none; }
+  #root .bj-deal { padding: 12px 20px; font-size: 15px; }
+  #root .bj-extra { flex-wrap: wrap; gap: 8px; }
+}
+@media (max-height: 350px) and (orientation: landscape) { #root .bj-table { zoom: .62; } }
+</style>
 </head>
 <body>
     <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
@@ -298,10 +316,10 @@
             const canSwitch      = gameState === 'playing' && activeHandIndex === 0 && playerHands.length === 2 && playerHands[0].cards.length === 2 && playerHands[1].cards.length === 2;
 
             return (
-                <div className="min-h-[100dvh] bg-green-900 text-white font-sans overflow-hidden flex flex-col">
+                <div className="bj-root min-h-[100dvh] bg-green-900 text-white font-sans overflow-hidden flex flex-col">
 
                     {/* Header */}
-                    <header className="bg-green-950/50 backdrop-blur-md border-b border-green-800 p-2 pl-14 sm:p-4 sm:pl-40 flex justify-between items-center z-10 shadow-lg">
+                    <header className="bj-header bg-green-950/50 backdrop-blur-md border-b border-green-800 p-2 pl-14 sm:p-4 sm:pl-40 flex justify-between items-center z-10 shadow-lg">
                         <div className="flex items-center gap-2">
                             <div className="bg-yellow-500 text-black p-1.5 rounded font-bold">21</div>
                             <h1 className="text-xl font-bold text-yellow-500 tracking-wider hidden sm:block">ROYAL BLACKJACK</h1>
@@ -313,12 +331,12 @@
                     </header>
 
                     {/* Table */}
-                    <main className="flex-1 relative flex flex-col items-center justify-center p-2 sm:p-4">
+                    <main className="bj-main flex-1 relative flex flex-col items-center justify-center p-2 sm:p-4">
                         <div className="absolute inset-0 pointer-events-none opacity-20"
                             style={{ backgroundImage: `radial-gradient(circle, transparent 20%, #000 150%), url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")` }}>
                         </div>
 
-                        <div className="w-full max-w-5xl z-0 flex flex-col gap-1 sm:gap-10">
+                        <div className="bj-table w-full max-w-5xl z-0 flex flex-col gap-1 sm:gap-10">
 
                             {/* Dealer */}
                             <div className="flex flex-col items-center min-h-[140px] sm:min-h-[160px]">
@@ -382,13 +400,13 @@
                     </main>
 
                     {/* Footer Controls */}
-                    <footer className="bg-black/80 backdrop-blur-xl border-t border-white/10 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-8 z-20">
+                    <footer className="bj-footer bg-black/80 backdrop-blur-xl border-t border-white/10 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-8 z-20">
                         <div className="max-w-4xl mx-auto">
 
                             {gameState === 'betting' && (
-                                <div className="flex flex-wrap justify-center sm:flex-col items-center gap-2 sm:gap-4">
+                                <div className="bj-bet flex flex-wrap justify-center sm:flex-col items-center gap-2 sm:gap-4">
                                     <div className="w-full text-center text-green-400 text-xs sm:text-sm font-bold tracking-wider sm:mb-2">PLACE TOTAL BET (SPLIT BETWEEN 2 HANDS)</div>
-                                    <div className="w-full flex gap-3 sm:gap-6 justify-center flex-wrap">
+                                    <div className="bj-chips w-full flex gap-3 sm:gap-6 justify-center flex-wrap">
                                         {[10, 50, 100, 500].map(val => <Chip key={val} value={val} onClick={() => addToBet(val)} disabled={balance < val} />)}
                                     </div>
                                     <div className="flex items-center gap-1 sm:gap-4 sm:mt-4">
@@ -399,7 +417,7 @@
                                         {initialBet > 0 && <button onClick={clearBet} className="px-3 sm:px-4 py-3 sm:py-2 text-sm text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded transition-colors">Clear</button>}
                                     </div>
                                     <button onClick={dealGame} disabled={initialBet === 0}
-                                        className={`sm:mt-2 px-4 sm:px-12 py-3 rounded-full font-bold text-sm sm:text-lg uppercase tracking-wider shadow-lg transition-all ${initialBet > 0 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-black hover:scale-105' : 'bg-gray-700 text-gray-400 cursor-not-allowed'}`}>
+                                        className={`bj-deal sm:mt-2 px-4 sm:px-12 py-3 rounded-full font-bold text-sm sm:text-lg uppercase tracking-wider shadow-lg transition-all ${initialBet > 0 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-black hover:scale-105' : 'bg-gray-700 text-gray-400 cursor-not-allowed'}`}>
                                         Deal (2 Hands)
                                     </button>
                                 </div>
@@ -427,7 +445,7 @@
                                             <span className="text-xs sm:text-sm font-bold text-red-400 uppercase tracking-widest">Stand</span>
                                         </button>
                                     </div>
-                                    <div className="flex justify-center gap-2 sm:gap-4">
+                                    <div className="bj-extra flex justify-center gap-2 sm:gap-4">
                                         <button onClick={doubleDown} disabled={!canDouble}
                                             className={`flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all ${canDouble ? 'bg-blue-600 text-white hover:bg-blue-500 hover:scale-105 shadow-lg' : 'bg-gray-800 text-gray-500 cursor-not-allowed'}`}>
                                             <ChevronsUp size={16} /> Double

@@ -97,7 +97,7 @@ input, select { font: inherit; color: var(--ink); background: var(--slip); borde
 .topbar .theme-seg button { color: var(--navy-ink); padding: 3px 9px; font-size: 12px; }
 .topbar .theme-seg button.on { background: var(--gold); color: #1b1300; }
 @media (max-width: 640px) {
-  .topbar { position: static; padding: 8px 16px 12px; }
+  .topbar { position: relative; top: auto; padding: 8px 16px 12px; } /* 不能用 static：红白条纹靠它定位 */
   .brand { font-size: 20px; }
   .brand small, .save-status { display: none; }
   .top-actions button { padding: 5px 8px; }
