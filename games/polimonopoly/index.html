@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大马政坛大富翁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+QingKe+HuangYou&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span><span class="moon">☾</span> 大马政坛大富翁</span><small>PoliMonopoly</small></div>
+  <div class="top-actions">
+    <a href="../../index.html" class="gs-back" style="color:var(--navy-ink);font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid rgba(255,255,255,.25);border-radius:8px">← Game Station</a>
+    <span class="seg theme-seg" role="group" aria-label="背景">
+      <button data-theme-btn="light" title="浅色背景">☀ 浅色</button><button data-theme-btn="system" title="跟随系统">自动</button><button data-theme-btn="dark" title="深色背景">☾ 深色</button>
+    </span>
+    <button id="btn-music" class="ghost" aria-pressed="true" title="背景音乐">🎵 音乐：开</button>
+    <button id="btn-sfx" class="ghost" aria-pressed="true" title="音效">🔔 音效：开</button>
+    <button id="btn-rules" class="ghost">📖 规则</button>
+    <span id="save-status" class="save-status"></span>
+    <button id="btn-save" class="ghost hidden">💾 存档</button>
+    <button id="btn-restart" class="ghost hidden">🔄 重新开始</button>
+  </div>
+</header>
+
+<!-- 开局设置 -->
+<main id="setup" class="setup">
+  <header class="hero">
+    <div class="hero-text">
+      <h1>33 个选区，<em>17 席</em>过半。</h1>
+      <p>以政党身份参选：掷骰走遍半岛与东马，用选票赢下选区，在磋商中结盟、交易、挖角，满足自己的密令，组成政府。</p>
+    </div>
+    <div class="ballot2d" aria-hidden="true">
+      <div class="slot-zone"><div class="paper2d"><span>✗</span></div><div class="paper2d p2"><span>✗</span></div></div>
+      <div class="box2d"><i class="slot"></i><b>UNDI</b><span class="tick">✗</span></div>
+    </div>
+  </header>
+  <section class="card" id="saves-card">
+    <h2>继续游戏</h2>
+    <div id="save-list" class="save-list"><p class="muted">正在读取存档…</p></div>
+  </section>
+  <section class="card">
+    <h2>🎬 剧本挑战 <span class="muted small">单人</span></h2>
+    <p class="muted">固定政党和开局的单人关卡，按表现评 1–3 星，最佳成绩会记下来。规则用默认的完整玩法。</p>
+    <div id="scenario-list" class="scen-grid"></div>
+  </section>
+  <section class="card">
+    <h2>选择参选政党</h2>
+    <p class="muted">可多人同机轮流（热座）游玩，也可单人对战电脑。理想人数为6人；每个政党只能由一名玩家扮演。出手顺序在开局时抽签决定。</p>
+    <div class="row">
+      <label>玩家人数
+        <select id="player-count"></select>
+      </label>
+    </div>
+    <div id="player-rows" class="player-rows"></div>
+    <details class="dex"><summary>📚 政党图鉴：比较各党的专属骰、技能、候选密令与难度</summary><div id="party-dex" class="dex-grid"></div>
+      <p class="muted small">★ 是胜利条件，⚙️ 是被动特性。难度来自电脑对战模拟的胜率，只供参考；巫统的公开禁令较多，较难进入政府。</p></details>
+  </section>
+  <section class="card">
+    <h2>可选规则</h2>
+    <div class="presets"><span class="muted">快速设置：</span><button type="button" data-preset="easy">🌱 新手简易</button><button type="button" data-preset="full">🎉 完整派对</button></div>
+    <p class="muted small" id="preset-note">第一次玩建议选「新手简易」，熟悉后再开全部玩法。</p>
+    <div class="settings-grid">
+      <label>每党胜利密令条数（另加 1 条被动） <select id="s-hiddenCount"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label>每几回合磋商一次（=1轮） <input id="s-negotiateEvery" type="number" min="2" max="10" value="5"></label>
+      <label>每次磋商动作数 <input id="s-negotiateActions" type="number" min="1" max="6" value="3"></label>
+      <label>过半需维持回合数 <input id="s-winHold" type="number" min="1" max="5" value="1"></label>
+      <label>国家灭亡轮数（0=关闭） <input id="s-doomRounds" type="number" min="0" max="30" value="12"></label>
+      <label>友党收取比例 <select id="s-allyRent"><option value="0">免费</option><option value="0.3" selected>30%</option><option value="0.5">50%</option><option value="1">全额</option></select></label>
+      <label>电脑难度 <select id="s-aiLevel"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">狡猾</option></select></label>
+      <label>电脑回合推进 <select id="s-aiMode"><option value="auto" selected>自动进行</option><option value="step">逐步（每回合点击继续）</option></select></label>
+      <label>电脑行动节奏 <select id="s-aiSpeed"><option value="1400">慢</option><option value="900" selected>中</option><option value="450">快</option></select></label>
+      <label>回合末小游戏 <select id="s-minigame"><option value="1" selected>每回合</option><option value="2">每2回合</option><option value="0">关闭</option></select></label>
+      <label class="check"><input id="s-flags" type="checkbox" checked> 民心旗（组阁时每面 +1 席）</label>
+      <label class="check"><input id="s-sprint" type="checkbox" checked> 最后冲刺「投票日倒数」</label>
+      <label class="check"><input id="s-tradeTime" type="checkbox" checked> 政治交易时间（每轮一次老虎机）</label>
+      <label class="check"><input id="s-awards" type="checkbox" checked> 每轮颁奖（三个小奖各 10 千票）</label>
+      <label class="check"><input id="s-agent" type="checkbox" checked> 反贪会特工（会自己移动的调查棋子）</label>
+      <label class="check"><input id="s-skills" type="checkbox" checked> 政党专属技能（一局一次）</label>
+      <label class="check"><input id="s-stateGov" type="checkbox" checked> 州政权（拿下一州过半选区：收票 +50%，每轮领拨款）</label>
+      <label class="check"><input id="s-byElection" type="checkbox" checked> 补选竞标（无主的选区由各党暗标）</label>
+      <label class="check"><input id="s-pledges" type="checkbox" checked> 竞选宣言（每轮选一个小目标）</label>
+      <label class="check"><input id="s-tips" type="checkbox" checked> 新手提示（每种玩法第一次出现时说明）</label>
+      <label class="check"><input id="s-taunts" type="checkbox" checked> 电脑政党嘴炮台词</label>
+      <label class="check"><input id="s-manualDice" type="checkbox" checked> 亲手停骰子</label>
+      <label class="check"><input id="s-stageRule" type="checkbox"> 前三轮需三分之二多数（22席）</label>
+      <label class="check"><input id="s-duel" type="checkbox" checked> 选区决斗：敌对玩家到访后可下战书（结果：保留 / 重选 / 归对手）</label>
+      <label class="check"><input id="s-tradeRisk" type="checkbox" checked> 交易选区/选票可能引发选民不满</label>
+      <label class="check"><input id="s-jailFee" type="checkbox" checked> 探监：敌对付票、盟友可解救</label>
+    </div>
+    <button id="btn-start" class="primary big">🗳️ 开始大选</button>
+  </section>
+</main>
+
+<!-- 游戏画面 -->
+<main id="game" class="game hidden">
+  <section class="stage-wrap">
+    <div class="zoombar" role="group" aria-label="棋盘缩放"><button type="button" data-zoom="-1" aria-label="缩小棋盘">－</button><span class="zoomval">100%</span><button type="button" data-zoom="1" aria-label="放大棋盘">＋</button><button type="button" data-zoom="0">适合屏幕</button></div>
+    <div id="stage" class="stage"></div>
+  </section>
+  <aside class="hud"><div id="center" class="center"></div></aside>
+  <section id="sidebar" class="sidebar"></section>
+</main>
+
+<div id="toasts" class="toasts"></div>
+<div id="tipbox" class="tipbox" role="status" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/save.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/music.js"></script>
+<script src="js/board2d.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

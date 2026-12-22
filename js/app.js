@@ -74,6 +74,15 @@ const games = [
     icon: "🏛️"
   },
   {
+    id: "polimonopoly",
+    title: "大马政坛大富翁",
+    genre: "Strategy",
+    color: "#14213d",
+    path: "games/polimonopoly/index.html",
+    playtime: "45–90 min",
+    icon: "🗳️"
+  },
+  {
     id: "bomberman",
     title: "炸弹人",
     genre: "Arcade",
