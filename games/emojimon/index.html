@@ -165,6 +165,10 @@
     .game-boy { min-height: 560px; }
 }
 </style>
+<style id="art">
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20,24,40,.12), rgba(20,24,40,.12)), url("bg.jpg") center / cover no-repeat; }
+  .game-boy { box-shadow: 0 30px 70px rgba(40, 25, 10, .5), 0 0 0 1px rgba(255, 255, 255, .5) inset; }
+</style>
 </head>
 <body class="flex items-center justify-center min-h-screen bg-gray-900 p-2">
     <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
@@ -771,5 +775,6 @@ const battle = {
 // Initial Setup
 // (Usually handled by "Start Game" button, but preloading fonts etc is good)
 </script>
+<script src="../../js/bgm.js" data-track="emojimon"></script>
 </body>
 </html>

@@ -6,7 +6,8 @@
  * games: array of game objects to register.
  * Shape: { id, title, genre, color, path, playtime }
  *
- * Add entries here when you drop in a new game.
+ * Add entries here when you drop in a new game, and put its
+ * cover art (16:9) at games/<id>/cover.jpg.
  * The home page will populate itself automatically.
  */
 const games = [
@@ -148,7 +149,7 @@ function updateCount() {
 function renderFeatured(game) {
   featCard.innerHTML = `
     <div class="featured-card-art">
-      <span class="card-art-icon card-art-icon--lg" aria-hidden="true">${game.icon || '🎮'}</span>
+      <img class="card-cover" src="${escAttr(coverOf(game))}" alt="" width="800" height="450">
     </div>
     <div class="featured-card-info">
       <span class="card-genre-tag">${escHtml(game.genre)}</span>
@@ -186,6 +187,7 @@ function renderGrid() {
 
     card.innerHTML = `
       <div class="card-art">
+        <img class="card-cover" src="${escAttr(coverOf(game))}" alt="" loading="lazy" width="800" height="450">
         <span class="card-art-icon" aria-hidden="true">${game.icon || '🎮'}</span>
       </div>
       <div class="card-body">
@@ -263,6 +265,11 @@ function initScrollSpy() {
 }
 
 /* ---- Helpers ---- */
+// Every game keeps its cover next to its page: games/<id>/cover.jpg
+function coverOf(game) {
+  return game.path.replace(/[^/]*$/, 'cover.jpg');
+}
+
 function escHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')

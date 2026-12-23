@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+QingKe+HuangYou&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<style id="art">
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .26; background: url("bg.jpg") center / cover no-repeat; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before { opacity: .5; } }
+  :root[data-theme="dark"] body::before { opacity: .5; }
+</style>
 </head>
 <body>
 <header class="topbar">

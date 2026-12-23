@@ -460,6 +460,11 @@
   }
   @media (max-width: 760px) { .played { min-height: 0; height: 84px; } }
 </style>
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style id="art">
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(243,239,230,.5), rgba(243,239,230,.72)), url("bg.jpg") center / cover no-repeat; }
+  .panel, .topbar { background-color: rgba(251, 249, 244, .93); }
+</style>
 </head>
 <body>
 <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(251,249,244,0.85);color:#29261F;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #E4DDCF;transition:background .2s;" onmouseover="this.style.background='#fff'" onmouseout="this.style.background='rgba(251,249,244,0.85)'">← Game Station</a>
@@ -1987,5 +1992,6 @@ newRun();
 closeModal();
 showTitle();
 </script>
+<script src="../../js/bgm.js" data-track="bull-run" data-place="beside"></script>
 </body>
 </html>

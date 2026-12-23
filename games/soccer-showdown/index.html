@@ -98,6 +98,14 @@
     #stick, #tbtns button { pointer-events:auto; }
   }
 </style>
+<style id="art">
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(4,14,10,.25), rgba(4,14,10,.5)), url("bg.jpg") center / cover no-repeat; }
+  #menu, #endscreen { background: linear-gradient(rgba(3,14,8,.62), rgba(3,14,8,.78)), url("bg.jpg") center / cover no-repeat; }
+  .diffbtn { background: rgba(8, 44, 22, .78); }
+  .howto, #menu .sub { color: #cfe3cf; }
+  #hud, #commentary { text-shadow: 0 1px 4px #000; }
+  .hudlabel { color: #c4d2c8; }
+</style>
 </head>
 <body>
 <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
@@ -699,5 +707,6 @@ function showMenu(){
   state='menu';
 }
 </script>
+<script src="../../js/bgm.js" data-track="soccer-showdown"></script>
 </body>
 </html>

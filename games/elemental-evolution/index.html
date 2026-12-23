@@ -233,6 +233,12 @@
             #message-overlay { width: 92vw; font-size: clamp(28px, 9vw, 60px); }
         }
 </style>
+<style id="art">
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(12,14,18,.7), rgba(12,14,18,.7)), url("bg.jpg") center / cover no-repeat; }
+  #ui-container { background: rgba(18, 20, 26, .82); }
+  /* 面板让开左上角的返回和音乐按钮 */
+  @media (min-width: 641px) and (min-height: 521px) { #ui-container { top: 60px; max-height: calc(100vh - 80px); box-sizing: border-box; } }
+</style>
 </head>
 <body>
     <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
@@ -899,5 +905,6 @@
     initGame();
 
 </script>
+<script src="../../js/bgm.js" data-track="elemental-evolution" data-place="beside"></script>
 </body>
 </html>
