@@ -432,7 +432,7 @@ function updateAdv(dt){
   if(A.grounded && A.floor && A.floor.v) A.push+=A.floor.v;
   gatherCols();
   moveX((A.vx+A.push)*dt);
-  A.px=Math.max(A.bossOn? A.goal-640 : 40,Math.min(A.goal-30,A.px));
+  A.px=Math.max(A.bossOn? A.goal-W+86 : 40,Math.min(A.goal+34,A.px));          /* the arena is exactly what the screen shows */
   /* fall · swim · glide */
   A.vy+=A.gNow*A.grav*dt;
   if(C.swim) A.vy=Math.max(-340,Math.min(A.vy,190));
@@ -553,7 +553,7 @@ function bossWaves(b,v,life){
 /* 👑 three bosses: king (slams), storm (flies: lightning, rain, swoops), golem (armoured rolls → dizzy) */
 function updateBoss(dt,pb){
   const A=ADV, b=A.boss, ph2=b.hp<=b.maxHp/2;
-  const L=A.goal-620, R=A.goal-60;
+  const L=A.goal-W+110, R=A.goal+4, M=(L+R)/2;
   if(b.flash>0) b.flash-=dt;
   /* 💢 30% HP → ENRAGED (every boss) · the final golem goes fully BERSERK */
   const rage=b.hp<=b.maxHp*0.3, berserk=rage && b.type==='golem';
@@ -673,7 +673,7 @@ function updateBoss(dt,pb){
     b.t=(b.t||0)+dt;
     if(b.swoop>0){ b.swoop-=dt; const q=1-Math.max(0,b.swoop)/0.9; b.x=b.sx+(b.ex-b.sx)*q; if(b.swoop<=0) b.stun=1.1; }
     else if(b.stun>0) b.stun-=dt;
-    else { b.x+=((A.px<A.goal-340? R-40 : L+40)-b.x)*Math.min(1,0.9*dt);
+    else { b.x+=((A.px<M? R-40 : L+40)-b.x)*Math.min(1,0.9*dt);
       b.y+=(Math.max(GROUND-190,Math.min(GROUND-20,A.py-30*A.grav+68+Math.sin(b.t*2)*18))-b.y)*Math.min(1,2.6*dt); }
     if(b.flipT>0){ b.flipT-=dt; if(b.flipT<=0){ flipGrav(-A.grav); G.shake=0.3; } }
     if(b.burn){ b.burn.t-=dt; if(b.burn.t<0){ const y=b.burn.top? GROUND-330 : GROUND-92; if(hurtRect(A.goal-W+60,y,W,92,18)) return true; if(b.burn.t<-0.42) b.burn=null; } }
@@ -682,7 +682,7 @@ function updateBoss(dt,pb){
       if(a==='flip'){ b.flipT=0.9; sfx.near(); }
       else if(a==='burn'){ b.burn={top:A.grav<0,t:rage?0.75:1.0}; sfx.near(); }
       else if(a==='ring'){ bossRing(b,b.y-60); if(rage) for(let k=0;k<8;k++){ const an=k*Math.PI/4+0.3; b.shots.push({x:b.x,y:b.y-60,vx:Math.cos(an)*250,vy:Math.sin(an)*250,r:true,life:2.4}); } }
-      else if(a==='swoop'){ b.swoop=0.9; b.sx=b.x; b.ex=b.x>A.goal-340? L+10 : R-10; sfx.dash(); }
+      else if(a==='swoop'){ b.swoop=0.9; b.sx=b.x; b.ex=b.x>M? L+10 : R-10; sfx.dash(); }
       else for(let k=0;k<(ph2?6:4);k++) b.falls.push({x:Math.max(L-20,Math.min(R+20,A.px+(k-2)*110)),t:0.7+k*0.16});
       b.atkT=(ph2?1.35:1.9)+Math.random()*0.5; }
     if(bossFalls(dt,b)) return true;
@@ -720,7 +720,7 @@ function updateBoss(dt,pb){
       const a=opts[Math.floor(Math.random()*opts.length)];
       if(a==='hop'){ b.vy=-620; b.hvx=(A.px<b.x?-1:1)*170; b.wasAir=true; }
       else if(a==='slam'){
-        b.slamTo=Math.max(A.goal-600,Math.min(A.goal-70,A.px));
+        b.slamTo=Math.max(L,Math.min(R,A.px));
         b.vy=-960; b.hvx=(b.slamTo-b.x)/1.05; b.wasAir=true;
       }
       else if(a==='ring') bossRing(b,b.y-80);
