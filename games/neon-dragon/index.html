@@ -308,7 +308,7 @@
     </div>
 
     <div class="control-hint mt-2 text-center opacity-40 text-[10px] tracking-[0.2em] text-gray-400 uppercase">
-        <span class="hint-keys">Space: Dash • Arrows: Move</span><span class="hint-touch">Swipe anywhere: Move • Hold Dash</span>
+        <span class="hint-keys">Space: Dash • Arrows / WASD: Move</span><span class="hint-touch">Swipe anywhere: Move • Hold Dash</span>
     </div>
 
     <script>
@@ -359,6 +359,15 @@
         const BOMB_COOLDOWN = 5000;
 
         let inputQueue = [];
+        const dashBtn = document.getElementById('dashBtn');
+        const setDash = on => { isDashing = on; dashBtn.classList.toggle('held', on); };
+        const MAX_MONSTERS = 8;
+        const FIREBALL_STEP = 50; // ms per cell
+        let runTimers = [];       // timers of the current run, cleared when it ends
+        const runLater = (fn, ms) => runTimers.push(setTimeout(fn, ms));
+        const clearRun = () => { runTimers.forEach(clearTimeout); runTimers = []; inputQueue = []; setDash(false); };
+        let frames = 1;           // length of this frame in 60ths of a second
+        let lastFrame = 0;
 
         const FOOD_TYPES = [
             { icon: '💎', color: '#00ffff', points: 50 },
@@ -438,6 +447,9 @@
         }
 
         function startGame() {
+            clearRun();
+            if (document.activeElement) document.activeElement.blur(); // Space must not press INITIALIZE again
+            resize();
             document.getElementById('menu').classList.add('hidden');
             document.getElementById('gameOver').classList.add('hidden');
             document.getElementById('bossWarning').classList.add('hidden');
@@ -473,7 +485,7 @@
             lastBombTime = -10000;
             
             isInvulnerable = true;
-            setTimeout(() => {
+            runLater(() => {
                 isInvulnerable = false;
                 document.getElementById('safeMode').classList.add('hidden');
             }, 1000);
@@ -481,8 +493,8 @@
             isGameActive = true;
             
             if (gameLoopId) cancelAnimationFrame(gameLoopId);
-            lastTime = performance.now();
-            requestAnimationFrame(loop);
+            lastTime = lastFrame = performance.now();
+            gameLoopId = requestAnimationFrame(loop);
         }
 
         function spawnFood() {
@@ -525,7 +537,7 @@
 
             const warningEl = document.getElementById('bossWarning');
             warningEl.classList.remove('hidden');
-            setTimeout(() => warningEl.classList.add('hidden'), 3000);
+            runLater(() => warningEl.classList.add('hidden'), 3000);
             
             shakeIntensity = 20;
             createFloater("BOSS APPROACHING!", bx * GRID_SIZE, by * GRID_SIZE, '#ff0000');
@@ -552,11 +564,14 @@
 
             const deltaTime = timestamp - lastTime;
             time = timestamp;
+            frames = Math.min(3, Math.max(0, (timestamp - lastFrame) / (1000 / 60)));
+            lastFrame = timestamp;
             const targetSpeed = isDashing ? SETTING_SPEED * 2 : SETTING_SPEED;
             
             if (deltaTime >= 1000 / targetSpeed) {
                 update(); 
-                lastTime = timestamp;
+                // carry the remainder so the speed does not depend on the refresh rate
+                lastTime = deltaTime > 250 ? timestamp : lastTime + 1000 / targetSpeed;
             }
 
             if (!isGameActive) return; 
@@ -567,7 +582,7 @@
             }
 
             if (timestamp - lastMonsterSpawn > MONSTER_SPAWN_RATE) {
-                spawnMonster();
+                if (monsters.length < MAX_MONSTERS) spawnMonster();
                 lastMonsterSpawn = timestamp;
             }
             
@@ -581,9 +596,9 @@
             draw();
             updateHUD(timestamp); 
 
-            hue = (hue + 1) % 360;
+            hue = (hue + frames) % 360;
             
-            if (shakeIntensity > 0) shakeIntensity *= 0.9;
+            if (shakeIntensity > 0) shakeIntensity *= Math.pow(0.9, frames);
             if (shakeIntensity < 0.5) shakeIntensity = 0;
 
             gameLoopId = requestAnimationFrame(loop);
@@ -601,8 +616,9 @@
             snake.reverse();
             const head = snake[0];
             const neck = snake[1];
-            velocity.x = head.x - neck.x;
-            velocity.y = head.y - neck.y;
+            // a neighbour across the wrap-around edge is TILE_COUNT-1 away, not 1
+            const unit = d => (Math.abs(d) > 1 ? -Math.sign(d) : d);
+            velocity = { x: unit(head.x - neck.x), y: unit(head.y - neck.y) };
             inputQueue = [];
             shakeIntensity = 15;
             createExplosion(head.x * GRID_SIZE + GRID_SIZE/2, head.y * GRID_SIZE + GRID_SIZE/2, '#ffffff');
@@ -624,7 +640,7 @@
                 vx: vx, vy: vy,
                 timer: 0
             });
-            shakeIntensity = 2;
+            shakeIntensity = Math.max(shakeIntensity, 2);
         }
 
         function triggerBomb() {
@@ -685,30 +701,19 @@
             }
         }
 
+        // Touch the DOM only when a label really changes
+        function showCooldown(btn, left, idle) {
+            const label = left > 0 ? `<span class="block text-[9px] opacity-50 mb-1">WAIT</span>${(left/1000).toFixed(1)}s` : idle;
+            if (btn.shown === label) return;
+            btn.shown = label;
+            btn.innerHTML = label;
+            btn.classList.toggle('ability-ready', left <= 0);
+            btn.classList.toggle('ability-cooldown', left > 0);
+        }
+        const hudReverse = document.getElementById('reverseBtn'), hudBomb = document.getElementById('bombBtn');
         function updateHUD(now) {
-            const revBtn = document.getElementById('reverseBtn');
-            const revTimeLeft = Math.max(0, REVERSE_COOLDOWN - (now - lastReverseTime));
-            if (revTimeLeft > 0) {
-                revBtn.classList.remove('ability-ready');
-                revBtn.classList.add('ability-cooldown');
-                revBtn.innerHTML = `<span class="block text-[9px] opacity-50 mb-1">WAIT</span>${(revTimeLeft/1000).toFixed(1)}s`;
-            } else {
-                revBtn.classList.add('ability-ready');
-                revBtn.classList.remove('ability-cooldown');
-                revBtn.innerHTML = `<span class="block text-[9px] opacity-50 mb-1">SHIFT</span>↺ REV`;
-            }
-            
-            const bombBtn = document.getElementById('bombBtn');
-            const bombTimeLeft = Math.max(0, BOMB_COOLDOWN - (now - lastBombTime));
-            if (bombTimeLeft > 0) {
-                bombBtn.classList.remove('ability-ready');
-                bombBtn.classList.add('ability-cooldown');
-                bombBtn.innerHTML = `<span class="block text-[9px] opacity-50 mb-1">WAIT</span>${(bombTimeLeft/1000).toFixed(1)}s`;
-            } else {
-                bombBtn.classList.add('ability-ready');
-                bombBtn.classList.remove('ability-cooldown');
-                bombBtn.innerHTML = `<span class="block text-[9px] opacity-50 mb-1">KEY 'B'</span>💣 BOMB`;
-            }
+            showCooldown(hudReverse, REVERSE_COOLDOWN - (now - lastReverseTime), `<span class="block text-[9px] opacity-50 mb-1">SHIFT</span>↺ REV`);
+            showCooldown(hudBomb, BOMB_COOLDOWN - (now - lastBombTime), `<span class="block text-[9px] opacity-50 mb-1">KEY 'B'</span>💣 BOMB`);
         }
 
         function updateBoss(now) {
@@ -732,7 +737,7 @@
 
                 if (head.x >= boss.x && head.x < boss.x + 2 &&
                     head.y >= boss.y && head.y < boss.y + 2) {
-                    gameOver();
+                    if (!isInvulnerable) gameOver();
                 }
             }
         }
@@ -765,7 +770,10 @@
                 else if (head.y >= TILE_COUNT) head.y = 0;
             }
 
-            for (let part of snake) {
+            // the tail moves away this step unless we are eating, so its cell is safe
+            const eating = head.x === food.x && head.y === food.y;
+            const body = eating ? snake : snake.slice(0, -1);
+            for (let part of body) {
                 if (head.x === part.x && head.y === part.y) {
                     if (!isInvulnerable) { gameOver(); return; }
                 }
@@ -828,10 +836,10 @@
         function updateFireballs() {
             for (let i = fireballs.length - 1; i >= 0; i--) {
                 let fb = fireballs[i];
-                fb.timer++;
+                fb.timer += frames * (1000 / 60);
                 
-                if (fb.timer > 2) { 
-                    fb.timer = 0;
+                if (fb.timer >= FIREBALL_STEP) { 
+                    fb.timer -= FIREBALL_STEP;
                     fb.x += fb.vx;
                     fb.y += fb.vy;
                     
@@ -886,6 +894,7 @@
         function gameOver() {
             isGameActive = false; // Stop the loop logic immediately
             cancelAnimationFrame(gameLoopId);
+            clearRun();
             document.getElementById('gameOver').classList.remove('hidden');
             document.getElementById('finalScore').innerText = `SCORE: ${score}`;
             document.getElementById('bossWarning').classList.add('hidden');
@@ -928,12 +937,10 @@
         function drawGrid() {
             ctx.strokeStyle = `rgba(0, 255, 255, ${0.05 + Math.sin(hue/20)*0.02})`;
             ctx.lineWidth = 1;
-            for (let x = 0; x <= canvas.width; x += GRID_SIZE) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-            }
-            for (let y = 0; y <= canvas.height; y += GRID_SIZE) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-            }
+            ctx.beginPath();
+            for (let x = 0; x <= canvas.width; x += GRID_SIZE) { ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); }
+            for (let y = 0; y <= canvas.height; y += GRID_SIZE) { ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); }
+            ctx.stroke();
         }
 
         function drawSnake() {
@@ -1107,7 +1114,7 @@
 
         function drawParticles() {
             for (let i = particles.length - 1; i >= 0; i--) {
-                let p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.05; p.size *= 0.95;
+                let p = particles[i]; p.x += p.vx * frames; p.y += p.vy * frames; p.life -= 0.05 * frames; p.size *= Math.pow(0.95, frames);
                 if (p.life <= 0) { particles.splice(i, 1); continue; }
                 ctx.fillStyle = p.color; ctx.globalAlpha = p.life;
                 ctx.beginPath(); ctx.rect(p.x, p.y, p.size, p.size); ctx.fill();
@@ -1122,7 +1129,7 @@
         function drawFloaters() {
             ctx.font = "bold 16px Orbitron"; ctx.textAlign = "center";
             for (let i = floaters.length - 1; i >= 0; i--) {
-                let f = floaters[i]; f.y -= 1; f.life -= 0.02;
+                let f = floaters[i]; f.y -= frames; f.life -= 0.02 * frames;
                 if (f.life <= 0) { floaters.splice(i, 1); continue; }
                 ctx.fillStyle = f.color; ctx.globalAlpha = f.life; ctx.fillText(f.text, f.x, f.y);
             }
@@ -1131,22 +1138,24 @@
 
         function updateScore(val) { document.getElementById('scoreVal').innerText = val; }
 
+        const TURN_KEYS = {
+            ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+            KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0],
+        };
         window.addEventListener('keydown', e => {
-            if (e.code === 'Space') isDashing = true;
-            if (e.key === 'Shift') triggerReverse();
+            if (!isGameActive || e.metaKey || e.ctrlKey) return; // menus keep their normal keys
+            const turn = TURN_KEYS[e.code];
+            if (turn || e.code === 'Space' || e.code === 'Enter') e.preventDefault();
+            if (turn) { if (!e.repeat) queueTurn(turn[0], turn[1]); return; }
+            if (e.code === 'Space') setDash(true);
             if (e.code === 'KeyF' || e.code === 'Enter') triggerShoot();
+            if (e.repeat) return;
+            if (e.key === 'Shift') triggerReverse();
             if (e.code === 'KeyB') triggerBomb();
-            
-            const lastInput = inputQueue.length > 0 ? inputQueue[inputQueue.length-1] : velocity;
-            switch(e.key) {
-                case 'ArrowUp': if (lastInput.y !== 1) inputQueue.push({x: 0, y: -1}); break;
-                case 'ArrowDown': if (lastInput.y !== -1) inputQueue.push({x: 0, y: 1}); break;
-                case 'ArrowLeft': if (lastInput.x !== 1) inputQueue.push({x: -1, y: 0}); break;
-                case 'ArrowRight': if (lastInput.x !== -1) inputQueue.push({x: 1, y: 0}); break;
-            }
         });
 
-        window.addEventListener('keyup', e => { if (e.code === 'Space') isDashing = false; });
+        window.addEventListener('keyup', e => { if (e.code === 'Space') setDash(false); });
+        window.addEventListener('blur', () => setDash(false));
 
         // Touch: swipe anywhere outside the buttons. Turns fire as soon as the finger has
         // moved far enough, and several turns can be chained without lifting it.
@@ -1154,7 +1163,7 @@
         let swipe = null;
         function queueTurn(x, y) {
             const last = inputQueue.length > 0 ? inputQueue[inputQueue.length-1] : velocity;
-            if (last.x === x && last.y === y) return;
+            if (inputQueue.length >= 3 || (last.x === x && last.y === y)) return;
             if (last.x === -x && last.y === -y) return;
             inputQueue.push({x, y});
         }
@@ -1179,8 +1188,6 @@
         onPress('reverseBtn', triggerReverse);
         onPress('bombBtn', triggerBomb);
         onPress('shootBtn', triggerShoot);
-        const dashBtn = document.getElementById('dashBtn');
-        const setDash = on => { isDashing = on; dashBtn.classList.toggle('held', on); };
         onPress('dashBtn', () => setDash(true));
         ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => dashBtn.addEventListener(ev, () => setDash(false)));
         document.querySelector('.control-bar').addEventListener('contextmenu', e => e.preventDefault());

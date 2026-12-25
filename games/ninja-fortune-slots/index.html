@@ -226,7 +226,7 @@ body{
 
   <div id="subCtrls">
     <button class="wideBtn" id="buyBtn">💰 BUY BONUS<small id="buyCost">100.00</small></button>
-    <button class="wideBtn" id="anteBtn">🎋 ANTE ×1.25<br><small style="font-weight:600;color:var(--dim)">2× scatter chance</small></button>
+    <button class="wideBtn" id="anteBtn">🎋 ANTE ×1.25<br><small style="font-weight:600;color:var(--dim)">2× free spin chance</small></button>
     <button class="wideBtn" id="autoBtn">🔁 AUTO</button>
   </div>
 </div>
@@ -240,7 +240,7 @@ body{
     <b>☯️ Scatter:</b> 4+ anywhere triggers <b>12 FREE SPINS</b>. 3+ during free spins awards <b>+5 spins</b>.<br><br>
     <b>💠 Shuriken Orb:</b> lands with a value from x2 to x500. If the spin wins, all orb values on screen are summed and multiply the total spin win. In free spins, orb values are added to a <b>persistent multiplier</b> for the rest of the bonus.<br><br>
     <b>💰 Buy Bonus:</b> pay 80× bet to trigger free spins instantly.<br>
-    <b>🎋 Ante:</b> bet 25% more for double scatter chance (Buy Bonus disabled while on).<br><br>
+    <b>🎋 Ante:</b> bet 25% more for double the chance of free spins (Buy Bonus disabled while on).<br><br>
     Payouts shown as multiples of bet.
   </div>
 </div></div>
@@ -298,14 +298,19 @@ const SYMS=[
 ];
 const SCATTER={id:'scat', ch:'☯️'};
 const ORB={id:'orb', ch:'💠'};
-const SCAT_W=1.0, ORB_W=0.55, ORB_W_FS=4.2;
+// 1.25x the scatter weight doubles how often 4+ land (simulated: 1 in 278 -> about 1 in 135),
+// which is what the 25% dearer Ante bet pays for. Doubling the weight itself returned 500%.
+const SCAT_W=1.0, SCAT_ANTE=1.25, ORB_W=0.55, ORB_W_FS=4.2;
 const ORB_VALS=[[2,28],[3,20],[4,14],[5,10],[6,8],[8,6],[10,5],[12,3],[15,2.4],[20,1.6],[25,1],[50,.6],[100,.28],[250,.08],[500,.04]];
 const BETS=[0.20,0.40,0.60,0.80,1,1.5,2,3,4,5,7.5,10,15,20,30,50,100];
 const BUY_MULT=80, FS_COUNT=12, FS_RETRIG=5;
 const TIER=c=>c>=12?2:c>=10?1:0;
 
 /* ================= STATE ================= */
-let balance=1000, betIdx=4, spinning=false, inFS=false, fsLeft=0, fsMultAcc=1;
+const START_BALANCE=1000, BAL_KEY='gs-ninja-balance';
+const cents=n=>Math.round(n*100)/100;
+function loadBal(){ try{ const n=Number(localStorage.getItem(BAL_KEY)); return n>0?cents(n):START_BALANCE; }catch(e){ return START_BALANCE; } }
+let balance=loadBal(), betIdx=4, spinning=false, inFS=false, fsLeft=0, fsMultAcc=1;
 let ante=false, autoLeft=0, turbo=false, muted=false;
 let grid=[]; // {t:'sym'|'scat'|'orb', s:symObj, v:orbVal}
 const $=id=>document.getElementById(id);
@@ -345,7 +350,7 @@ function pick(pairs){ // [[val,weight],...]
   return pairs[pairs.length-1][0];
 }
 function newCell(){
-  const scW=SCAT_W*(ante?2:1), orbW=inFS?ORB_W_FS:ORB_W;
+  const scW=SCAT_W*(ante&&!inFS?SCAT_ANTE:1), orbW=inFS?ORB_W_FS:ORB_W;
   let tot=scW+orbW; for(const s of SYMS) tot+=s.w;
   let r=Math.random()*tot;
   if((r-=scW)<=0) return {t:'scat'};
@@ -401,20 +406,23 @@ function evalWins(){
   return {win, winners};
 }
 function tumble(winnerIds){
-  const wset=new Set(winnerIds), removedIdx=[];
+  // returns the cells whose content changed: only those animate
+  const wset=new Set(winnerIds), fresh=new Set();
   for(let col=0;col<COLS;col++){
     const keep=[];
     for(let row=ROWS-1;row>=0;row--){
       const i=row*COLS+col, c=grid[i];
-      if(c.t==='sym'&&wset.has(c.s.id)) removedIdx.push(i); else keep.push(c);
+      if(!(c.t==='sym'&&wset.has(c.s.id))) keep.push(c);
     }
     let k=0;
     for(let row=ROWS-1;row>=0;row--){
       const i=row*COLS+col;
-      grid[i]=k<keep.length?keep[k++]:newCell();
+      const next=k<keep.length?keep[k++]:newCell();
+      if(next!==grid[i]) fresh.add(i);
+      grid[i]=next;
     }
   }
-  return removedIdx;
+  return fresh;
 }
 function scatterCount(){ return grid.filter(c=>c.t==='scat').length; }
 function orbSum(){ return grid.filter(c=>c.t==='orb').reduce((a,c)=>a+c.v,0); }
@@ -440,9 +448,7 @@ async function runSpinSequence(forceScatters=0){
     grid.forEach((c,i)=>{ if(c.t==='sym'&&wset.has(c.s.id)) cells[i].classList.add('pop'); });
     sPop(); await sleep(T(320));
     // collapse + refill
-    tumble(winners);
-    const dropAll=new Set([...Array(CELLS).keys()]);
-    render(dropAll); sDrop();
+    render(tumble(winners)); sDrop();
     await sleep(T(480));
   }
 
@@ -471,27 +477,30 @@ async function doSpin(opts={}){
   if(spinning) return;
   const cost=opts.buy?bet()*BUY_MULT/(ante?1.25:1):bet();
   if(opts.buy && ante){ toast('Disable Ante to buy bonus'); return; }
-  if(balance<cost){ toast('Insufficient balance'); stopAuto(); return; }
+  if(balance<cost){
+    if(balance<BETS[0]){ balance=START_BALANCE; setBal(); toast('Out of credits: refilled to '+fmt(START_BALANCE)); }
+    else toast('Insufficient balance: lower your bet');
+    stopAuto(); return;
+  }
   spinning=true; updateUI();
-  balance-=cost; setBal(); setWin(0,false);
+  balance=cents(balance-cost); setBal(); setWin(0,false);
 
   const res=await runSpinSequence(opts.buy?4:0);
   let sessionWin=res.win;
-  if(sessionWin>0){ }
   // free spins trigger
   if(res.scatters>=4){
     sScat(); await sleep(T(400));
     sessionWin+=await runFreeSpins();
   }
   if(sessionWin>0){
-    balance+=sessionWin; setBal(); setWin(sessionWin,true);
+    balance=cents(balance+sessionWin); setBal(); setWin(sessionWin,true);
     await maybeBigWin(sessionWin);
   }
   spinning=false; updateUI();
 
   if(autoLeft>0){
     autoLeft--; updateUI();
-    if(autoLeft>0 && balance>=bet()){ await sleep(T(500)); doSpin(); }
+    if(autoLeft>0 && balance>=bet()){ await sleep(T(500)); if(autoLeft>0) doSpin(); } // STOP may have been pressed in the gap
     else stopAuto();
   }
 }
@@ -522,7 +531,7 @@ async function runFreeSpins(){
 }
 
 /* ================= UI HELPERS ================= */
-function setBal(){ $('balVal').textContent=fmt(balance); }
+function setBal(){ $('balVal').textContent=fmt(balance); try{ localStorage.setItem(BAL_KEY,balance); }catch(e){} }
 function setWin(v,flash){
   $('winVal').textContent=fmt(v);
   if(flash){ $('winStat').classList.remove('flash'); void $('winStat').offsetWidth; $('winStat').classList.add('flash'); }
@@ -586,8 +595,10 @@ function fsDialog(emoji,title,html,btn){
     $('fsEmoji').textContent=emoji; $('fsTitle').textContent=title;
     $('fsText').innerHTML=html; $('fsGo').textContent=btn;
     $('fsModal').classList.add('show');
-    $('fsGo').onclick=()=>{ sBtn(); $('fsModal').classList.remove('show'); res(); };
-    if(autoLeft>0||turbo) setTimeout(()=>{ if($('fsModal').classList.contains('show')){$('fsModal').classList.remove('show'); res();} }, 2000);
+    let timer=0;
+    const close=()=>{ clearTimeout(timer); $('fsModal').classList.remove('show'); res(); };
+    $('fsGo').onclick=()=>{ sBtn(); close(); };
+    if(autoLeft>0||turbo) timer=setTimeout(close,2000);
   });
 }
 
@@ -622,7 +633,16 @@ document.querySelectorAll('.autoOpt').forEach(b=>b.onclick=()=>{
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ sBtn(); b.closest('.modal').classList.remove('show'); });
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m&&m.id!=='fsModal') m.classList.remove('show'); }));
-document.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); if(!spinning&&autoLeft===0) doSpin(); } });
+document.addEventListener('keydown',e=>{
+  const open=document.querySelector('.modal.show');
+  if(e.code==='Escape'&&open&&open.id!=='fsModal'){ open.classList.remove('show'); return; }
+  if(e.code!=='Space') return;
+  e.preventDefault(); if(e.repeat) return;
+  if(open){ if(open.id==='fsModal') $('fsGo').click(); return; } // never spin behind a dialog
+  if($('bigWin').classList.contains('show')){ $('bigWin').click(); return; }
+  if(!spinning&&autoLeft===0) doSpin();
+});
+document.addEventListener('keyup',e=>{ if(e.code==='Space') e.preventDefault(); }); // a focused button must not fire too
 
 /* ================= INIT ================= */
 (function(){

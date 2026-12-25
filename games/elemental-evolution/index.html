@@ -402,10 +402,20 @@
             }
         }
 
-        update() {
+        update(frames) {
             if (this.dead) return false;
 
-            const timeStep = CONFIG.timeScale;
+            const timeStep = CONFIG.timeScale * frames;
+
+            // 碰撞会改变速度大小：慢慢拉回自己的正常速度，不会越来越慢或一直飞
+            const v = Math.hypot(this.vx, this.vy);
+            if (v < 0.01) {
+                const a = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(a) * this.speed; this.vy = Math.sin(a) * this.speed;
+            } else {
+                const k = 1 + (this.speed / v - 1) * Math.min(1, 0.04 * timeStep);
+                this.vx *= k; this.vy *= k;
+            }
 
             // 寿命系统检查
             if (this.isLegendary) {
@@ -421,10 +431,10 @@
 
             // 边界反弹
             if (this.x - this.radius < 0) { this.x = this.radius; this.vx *= -1; }
-            else if (this.x + this.radius > canvas.width) { this.x = canvas.width - this.radius; this.vx *= -1; }
+            else if (this.x + this.radius > view.w) { this.x = view.w - this.radius; this.vx *= -1; }
 
             if (this.y - this.radius < 0) { this.y = this.radius; this.vy *= -1; }
-            else if (this.y + this.radius > canvas.height) { this.y = canvas.height - this.radius; this.vy *= -1; }
+            else if (this.y + this.radius > view.h) { this.y = view.h - this.radius; this.vy *= -1; }
 
             // 冷却
             const cooldownDecay = ((this.type === TYPE.GRASS) ? 1.5 : 1) * timeStep;
@@ -477,24 +487,16 @@
                 emoji = EVOLUTION_CHAIN[this.type][this.level - 1];
             }
 
-            ctx.font = `${this.radius * 2}px Apple Color Emoji, Segoe UI Emoji, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            
-            if (this.level === 3 || this.isLegendary) {
-                ctx.shadowColor = this.isLegendary ? '#9C27B0' : COLORS[this.type];
-                ctx.shadowBlur = this.isLegendary ? 30 : 15;
-            } else {
-                ctx.shadowBlur = 0;
-            }
-
-            ctx.fillText(emoji, this.x, this.y);
-            ctx.shadowBlur = 0;
+            const glow = this.isLegendary ? 30 : this.level === 3 ? 15 : 0;
+            const sprite = emojiSprite(emoji, Math.round(this.radius * 2), glow, this.isLegendary ? '#9C27B0' : COLORS[this.type]);
+            ctx.drawImage(sprite, this.x - sprite.half, this.y - sprite.half, sprite.half * 2, sprite.half * 2);
             
             // 神兽显示剩余次数
             if (this.isLegendary) {
                  ctx.fillStyle = 'white';
                  ctx.font = '10px Arial';
+                 ctx.textAlign = 'center';
+                 ctx.textBaseline = 'middle';
                  ctx.fillText(Math.ceil(this.life), this.x, this.y - this.radius - 8);
             }
         }
@@ -502,9 +504,40 @@
 
     // --- 核心逻辑 ---
 
+    // 逻辑尺寸用 CSS 像素；画布按屏幕像素比放大，高分屏不模糊
+    const view = { w: 0, h: 0, dpr: 1 };
     function resize() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        view.w = window.innerWidth;
+        view.h = window.innerHeight;
+        view.dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = view.w * view.dpr;
+        canvas.height = view.h * view.dpr;
+        canvas.style.width = view.w + 'px';
+        canvas.style.height = view.h + 'px';
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+        sprites.clear();
+    }
+
+    // 每种表情（含发光）只画一次，之后直接贴图：数量多时快很多
+    const sprites = new Map();
+    function emojiSprite(emoji, size, glow, color) {
+        const key = emoji + size + color + glow;
+        let c = sprites.get(key);
+        if (!c) {
+            c = document.createElement('canvas');
+            c.half = size * 0.75 + glow;
+            c.width = c.height = Math.ceil(c.half * 2 * view.dpr);
+            const g = c.getContext('2d');
+            g.scale(view.dpr, view.dpr);
+            g.font = `${size}px Apple Color Emoji, Segoe UI Emoji, sans-serif`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.shadowColor = color;
+            g.shadowBlur = glow * view.dpr;
+            g.fillText(emoji, c.half, c.half);
+            sprites.set(key, c);
+        }
+        return c;
     }
     window.addEventListener('resize', resize);
 
@@ -534,6 +567,7 @@
     function initGame() {
         resize();
         isGameOver = false;
+        messageTimers.forEach(clearTimeout);
         document.getElementById('message-overlay').style.display = 'none';
         
         const fCount = parseInt(document.getElementById('input-fire').value);
@@ -550,23 +584,22 @@
         loop();
     }
 
+    // 找一个空位：避开石头，也避开展开的控制面板（面板占满屏幕时就不管它了）
+    function findSpot(r) {
+        const panel = document.getElementById('ui-container').getBoundingClientRect();
+        let x, y;
+        for (let i = 0; i < 60; i++) {
+            x = Math.random() * (view.w - r * 2) + r;
+            y = Math.random() * (view.h - r * 2) + r;
+            const underPanel = !uiMinimized && x < panel.right + r && x > panel.left - r && y < panel.bottom + r && y > panel.top - r;
+            if (!underPanel && !isInsideObstacle(x, y, r)) break;
+        }
+        return { x, y };
+    }
+
     function spawnType(type, count) {
         for (let i = 0; i < count; i++) {
-            let x, y, r = CONFIG.baseSize;
-            let attempts = 0;
-            do {
-                x = Math.random() * (canvas.width - r*2) + r;
-                y = Math.random() * (canvas.height - r*2) + r;
-                
-                // 修复：确保不生成在 UI 面板下面 (左上角区域保护)
-                if (!uiMinimized && x < 320 && y < 600) {
-                     attempts++;
-                     continue;
-                }
-                
-                attempts++;
-            } while (isInsideObstacle(x, y, r) && attempts < 20);
-            
+            const { x, y } = findSpot(CONFIG.baseSize);
             particles.push(new Creature(x, y, type, 1));
         }
     }
@@ -580,8 +613,11 @@
         return false;
     }
 
+    let messageTimers = [];
     function showMessage(text, color) {
         const overlay = document.getElementById('message-overlay');
+        messageTimers.forEach(clearTimeout); // 旧消息的淡出不能把新消息藏掉
+        messageTimers = [];
         overlay.innerText = text;
         overlay.style.color = color;
         overlay.style.display = 'block';
@@ -590,29 +626,19 @@
         
         // 慢速淡出逻辑
         if (text === "神兽降临！") {
-            setTimeout(() => {
+            messageTimers.push(setTimeout(() => {
                 overlay.style.opacity = '0'; // 触发 CSS transition
-            }, 1000); // 显示1秒后开始变淡
+            }, 1000)); // 显示1秒后开始变淡
 
-            setTimeout(() => {
-                if (overlay.innerText === "神兽降临！") { // 防止覆盖了新消息
-                    overlay.style.display = 'none';
-                }
-            }, 3000); // 1秒显示 + 2秒动画
+            messageTimers.push(setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 3000)); // 1秒显示 + 2秒动画
         }
     }
 
     function spawnLegendary() {
         const r = CONFIG.baseSize * 3;
-        let x, y;
-        let attempts = 0;
-        
-        do {
-            x = Math.random() * (canvas.width - r*2) + r;
-            y = Math.random() * (canvas.height - r*2) + r;
-            if (!uiMinimized && x < 320 && y < 600) continue; 
-            attempts++;
-        } while (isInsideObstacle(x, y, r) && attempts < 20);
+        const { x, y } = findSpot(r);
 
         // 创建传说单位 (level 3, isLegendary = true, type = LEGENDARY)
         const boss = new Creature(x, y, TYPE.LEGENDARY, 3, true);
@@ -646,8 +672,8 @@
                 
                 if (distSq < minDist * minDist) {
                     const dist = Math.sqrt(distSq);
-                    const nx = dx / dist;
-                    const ny = dy / dist;
+                    const nx = dist ? dx / dist : 1; // 正好重叠时不能除以 0
+                    const ny = dist ? dy / dist : 0;
                     const overlap = minDist - dist;
                     p.x += nx * overlap;
                     p.y += ny * overlap;
@@ -656,8 +682,6 @@
                     if (dot < 0) {
                         p.vx = p.vx - 2 * dot * nx;
                         p.vy = p.vy - 2 * dot * ny;
-                        p.vx *= 0.9;
-                        p.vy *= 0.9;
                     }
                 }
             }
@@ -686,8 +710,8 @@
     }
 
     function resolveParticleCollision(p1, p2, dx, dy, dist, minDist) {
-        const nx = dx / dist;
-        const ny = dy / dist;
+        const nx = dist ? dx / dist : 1;
+        const ny = dist ? dy / dist : 0;
 
         const overlap = minDist - dist;
         const totalMass = p1.mass + p2.mass;
@@ -751,6 +775,7 @@
         }
     }
 
+    let shownCounts = '';
     function updateStats() {
         counts = [0, 0, 0];
         // 统计时忽略神兽
@@ -760,10 +785,18 @@
             }
         });
 
-        document.getElementById('count-fire').innerText = counts[TYPE.FIRE];
-        document.getElementById('count-water').innerText = counts[TYPE.WATER];
-        document.getElementById('count-grass').innerText = counts[TYPE.GRASS];
+        const key = counts.join();
+        if (key !== shownCounts) { // 数字变了才改页面
+            shownCounts = key;
+            document.getElementById('count-fire').innerText = counts[TYPE.FIRE];
+            document.getElementById('count-water').innerText = counts[TYPE.WATER];
+            document.getElementById('count-grass').innerText = counts[TYPE.GRASS];
+        }
 
+        if (!isGameOver && key === '0,0,0' && particles.some(p => p.isLegendary)) {
+            isGameOver = true;
+            showMessage("👾 神兽吞噬了一切!", "#9C27B0");
+        }
         if (!isGameOver) {
             // FIX: 胜利条件判定
             // 只要活跃的属性类型只有1个，就判定胜利（无论是否有神兽）
@@ -815,8 +848,12 @@
         }
     }
 
-    function loop() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let lastFrame = 0;
+    function loop(now) {
+        // 以 60 帧为基准换算：高刷新率屏幕上速度不变
+        const frames = lastFrame && now ? Math.min(3, (now - lastFrame) / (1000 / 60)) : 1;
+        lastFrame = now || 0;
+        ctx.clearRect(0, 0, view.w, view.h);
 
         handleMouseDraw();
 
@@ -825,8 +862,8 @@
         ctx.lineWidth = 1;
         const gridSize = 50;
         ctx.beginPath();
-        for(let x=0; x<canvas.width; x+=gridSize) { ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); }
-        for(let y=0; y<canvas.height; y+=gridSize) { ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); }
+        for(let x=0; x<view.w; x+=gridSize) { ctx.moveTo(x,0); ctx.lineTo(x,view.h); }
+        for(let y=0; y<view.h; y+=gridSize) { ctx.moveTo(0,y); ctx.lineTo(view.w,y); }
         ctx.stroke();
 
         // 绘制地形
@@ -842,7 +879,7 @@
 
         // 更新并移除死亡单位 (如碰撞寿命耗尽的神兽)
         for (let i = particles.length - 1; i >= 0; i--) {
-            const alive = particles[i].update();
+            const alive = particles[i].update(frames);
             if (!alive) {
                 particles.splice(i, 1);
             }

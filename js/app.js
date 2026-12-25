@@ -131,7 +131,10 @@ function init() {
   updateCount();
 
   if (games.length > 0) {
-    renderFeatured(games[0]);
+    // "Recent" shows the game you opened last; first-time visitors get the first one
+    const last = games.find(g => g.id === lastPlayed());
+    if (last) document.querySelector('#recent .section-label').textContent = 'Recent';
+    renderFeatured(last || games[0]);
     renderGrid();
   }
 
@@ -171,6 +174,7 @@ function renderFeatured(game) {
       </a>
     </div>
   `;
+  featCard.querySelector('.play-btn').addEventListener('click', () => rememberPlayed(game.id));
 }
 
 /* ---- Game grid ---- */
@@ -179,10 +183,9 @@ function renderGrid() {
   gameGrid.innerHTML = '';
 
   games.forEach(game => {
-    const card = document.createElement('div');
+    const card = document.createElement('a');
     card.className = 'game-card game-card--active';
-    card.setAttribute('role', 'button');
-    card.setAttribute('tabindex', '0');
+    card.href = game.path;
     card.setAttribute('aria-label', `Play ${game.title}`);
 
     card.innerHTML = `
@@ -210,12 +213,7 @@ function renderGrid() {
       </div>
     `;
 
-    // Navigate on click or Enter/Space
-    const navigate = () => { window.location.href = game.path; };
-    card.addEventListener('click', navigate);
-    card.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(); }
-    });
+    card.addEventListener('click', () => rememberPlayed(game.id));
 
     gameGrid.appendChild(card);
   });
@@ -262,6 +260,15 @@ function initScrollSpy() {
   );
 
   sections.forEach(s => observer.observe(s));
+}
+
+/* ---- Last played ---- */
+const LAST_KEY = 'game-station-last';
+function lastPlayed() {
+  try { return localStorage.getItem(LAST_KEY); } catch (e) { return null; }
+}
+function rememberPlayed(id) {
+  try { localStorage.setItem(LAST_KEY, id); } catch (e) { /* private mode */ }
 }
 
 /* ---- Helpers ---- */

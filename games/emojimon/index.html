@@ -189,7 +189,8 @@
                         <span>🔥</span><span>💧</span><span>🌿</span>
                     </div>
                     <p class="text-xs mt-4 blinking">PRESS START</p>
-                    <button onclick="game.initStarterSelection()" class="btn-retro px-8 py-4 mt-8">START GAME</button>
+                    <button id="btn-continue" onclick="game.continueGame()" class="hidden btn-retro px-8 py-4 mt-8">CONTINUE</button>
+                    <button id="btn-new" onclick="game.initStarterSelection()" class="btn-retro px-8 py-4 mt-8">START GAME</button>
                 </div>
 
                 <!-- VIEW: STARTER SELECTION -->
@@ -231,7 +232,8 @@
                             </div>
                         </div>
                         <div class="text-right">
-                            <div class="text-xs">💼: <span id="hub-potions">0</span></div>
+                            <div class="text-xs whitespace-nowrap">💰: <span id="hub-gold">0</span></div>
+                            <div class="text-xs">💊: <span id="hub-potions">0</span></div>
                             <div class="text-xs">🔴: <span id="hub-balls">0</span></div>
                         </div>
                     </div>
@@ -314,6 +316,18 @@
                     </div>
                 </div>
 
+                <!-- VIEW: SHOP -->
+                <div id="view-shop" class="hidden flex-col h-full">
+                    <h2 class="text-center text-sm mb-4">SHOP</h2>
+                    <div class="text-center text-xs mb-4">💰 <span id="shop-gold">0</span></div>
+                    <div class="flex flex-col space-y-4 flex-grow">
+                        <button id="shop-balls" onclick="game.buy('balls')" class="btn-retro w-full disabled:opacity-40"></button>
+                        <button id="shop-potions" onclick="game.buy('potions')" class="btn-retro w-full disabled:opacity-40"></button>
+                        <p class="text-xs leading-relaxed">Win battles to earn gold. The tall grass hides free supplies too.</p>
+                    </div>
+                    <button onclick="game.returnToHub()" class="btn-retro mt-4 w-full">BACK</button>
+                </div>
+
                 <!-- VIEW: DEX -->
                 <div id="view-dex" class="hidden flex-col h-full bg-white text-black overflow-y-auto p-2">
                     <h2 class="text-center font-bold mb-4 border-b-2 border-black pb-2">EMOJIDEX</h2>
@@ -381,7 +395,8 @@ const state = {
             balls: 5
         },
         caught: [], // IDs of caught pokemon
-        gold: 0
+        team: {},   // id -> the caught EmojiMon with its own level and HP
+        gold: 30
     },
     enemy: null, // { ...baseStats, currentHp, maxHp, lvl }
     turn: 'player', // 'player' or 'enemy'
@@ -396,6 +411,7 @@ const views = {
     starter: document.getElementById('view-starter'),
     hub: document.getElementById('view-hub'),
     battle: document.getElementById('view-battle'),
+    shop: document.getElementById('view-shop'),
     dex: document.getElementById('view-dex')
 };
 
@@ -405,6 +421,7 @@ const ui = {
     hubPlayerLvl: document.getElementById('hub-player-lvl'),
     hubPotions: document.getElementById('hub-potions'),
     hubBalls: document.getElementById('hub-balls'),
+    hubGold: document.getElementById('hub-gold'),
     hubMessage: document.getElementById('hub-message'),
     
     battleEnemyName: document.getElementById('enemy-name'),
@@ -431,6 +448,44 @@ const ui = {
 };
 
 /**
+ * RULES
+ */
+const PRICES = { balls: 15, potions: 10 };
+const RARITY_WEIGHT = [0, 40, 25, 14, 7, 3];
+const statAt = (base, lvl) => Math.floor(base * (1 + lvl * 0.1));
+// Attacker hits the defender's weakness: x1.5. Defender's type beats the attacker's: x0.7.
+function typeMult(attacker, defender) {
+    if (TYPES[defender].weak.includes(attacker)) return 1.5;
+    if (TYPES[attacker].weak.includes(defender)) return 0.7;
+    return 1;
+}
+function rollDamage(from, to) {
+    const mult = typeMult(from.type, to.type);
+    return { dmg: Math.max(1, Math.floor(from.atk * mult * (0.8 + Math.random() * 0.4))), note: mult > 1 ? ' Super effective!' : mult < 1 ? ' Not very effective...' : '' };
+}
+// Rare EmojiMon only show up once your partner is strong enough to stand a chance.
+function rollWild(lvl) {
+    const pool = EMOJIS.filter(m => m.rarity <= 1 + Math.floor(lvl / 4));
+    let roll = Math.random() * pool.reduce((sum, m) => sum + RARITY_WEIGHT[m.rarity], 0);
+    return pool.find(m => (roll -= RARITY_WEIGHT[m.rarity]) < 0) || pool[0];
+}
+function makeMon(base, lvl) {
+    const hp = statAt(base.hp, lvl);
+    return { id: base.id, name: base.name, emoji: base.emoji, type: base.type, rarity: base.rarity || 1, lvl, maxHp: hp, currentHp: hp, atk: statAt(base.atk, lvl), xp: 0, nextLvlXp: Math.floor(100 * Math.pow(1.25, Math.max(0, lvl - 5))) };
+}
+
+const SAVE_KEY = 'emojimon-save';
+const store = {
+    save: () => {
+        const p = state.player;
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify({ active: p.pokemon.id, team: p.team, caught: p.caught, inventory: p.inventory, gold: p.gold })); } catch (e) { /* storage blocked */ }
+    },
+    load: () => {
+        try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.team && d.team[d.active] ? d : null; } catch (e) { return null; }
+    }
+};
+
+/**
  * CORE FUNCTIONS
  */
 const game = {
@@ -446,18 +501,20 @@ const game = {
 
     chooseStarter: (index) => {
         const starter = STARTERS[index];
-        state.player.pokemon = {
-            ...starter,
-            currentHp: starter.hp,
-            maxHp: starter.hp,
-            lvl: 5,
-            xp: 0,
-            nextLvlXp: 100
-        };
-        state.player.caught.push(starter.id);
+        const mon = makeMon(starter, 5);
+        Object.assign(state.player, { pokemon: mon, team: { [mon.id]: mon }, caught: [mon.id], inventory: { potions: 3, balls: 5 }, gold: 30 });
+        store.save();
         game.updateHubUI();
         game.switchView('hub');
         game.showHubMessage(`You chose ${starter.name}! Adventure awaits!`);
+    },
+
+    continueGame: () => {
+        const d = store.load();
+        if (!d) { game.initStarterSelection(); return; }
+        Object.assign(state.player, { team: d.team, caught: d.caught, inventory: d.inventory, gold: d.gold, pokemon: d.team[d.active] });
+        game.returnToHub();
+        game.showHubMessage(`Welcome back! ${state.player.pokemon.name} is ready.`);
     },
 
     updateHubUI: () => {
@@ -465,7 +522,8 @@ const game = {
         const pk = p.pokemon;
         ui.hubPlayerIcon.textContent = pk.emoji;
         ui.hubPlayerName.textContent = pk.name;
-        ui.hubPlayerLvl.textContent = `Lvl ${pk.lvl}`;
+        ui.hubPlayerLvl.textContent = `Lvl ${pk.lvl} · HP ${pk.currentHp}/${pk.maxHp}`;
+        ui.hubGold.textContent = p.gold;
         ui.hubPotions.textContent = p.inventory.potions;
         ui.hubBalls.textContent = p.inventory.balls;
     },
@@ -473,7 +531,8 @@ const game = {
     showHubMessage: (msg) => {
         ui.hubMessage.textContent = msg;
         ui.hubMessage.classList.remove('hidden');
-        setTimeout(() => ui.hubMessage.classList.add('hidden'), 3000);
+        clearTimeout(game.msgTimer);
+        game.msgTimer = setTimeout(() => ui.hubMessage.classList.add('hidden'), 3000);
     },
 
     explore: () => {
@@ -484,6 +543,7 @@ const game = {
         if (rand < 0.1) {
             state.player.inventory.potions++;
             game.updateHubUI();
+            store.save();
             game.showHubMessage("You found a Potion in the grass!");
             return;
         }
@@ -492,6 +552,7 @@ const game = {
         if (rand < 0.2) {
             state.player.inventory.balls++;
             game.updateHubUI();
+            store.save();
             game.showHubMessage("You found an EmojiBall!");
             return;
         }
@@ -502,19 +563,39 @@ const game = {
 
     heal: () => {
         const p = state.player.pokemon;
-        p.currentHp = p.maxHp;
-        game.showHubMessage(`${p.name} was fully healed!`);
+        Object.values(state.player.team).forEach(m => { m.currentHp = m.maxHp; });
+        game.updateHubUI();
+        store.save();
+        game.showHubMessage(`${p.name} and the team were fully healed!`);
         // Simple visual feedback
         ui.hubPlayerIcon.classList.add('anim-bounce');
         setTimeout(() => ui.hubPlayerIcon.classList.remove('anim-bounce'), 1000);
     },
 
     shop: () => {
-        // Simple shop logic: refill basics
-        state.player.inventory.balls = 5;
-        state.player.inventory.potions = 3;
-        game.updateHubUI();
-        game.showHubMessage("Supplies refilled by the Shopkeeper!");
+        const p = state.player;
+        document.getElementById('shop-gold').textContent = p.gold;
+        [['balls', '🔴 EmojiBall'], ['potions', '💊 Potion']].forEach(([k, label]) => {
+            const b = document.getElementById('shop-' + k);
+            b.textContent = `${label} · ${PRICES[k]}💰 (have ${p.inventory[k]})`;
+            b.disabled = p.gold < PRICES[k];
+        });
+        game.switchView('shop');
+    },
+
+    buy: (kind) => {
+        const p = state.player;
+        if (p.gold < PRICES[kind]) return;
+        p.gold -= PRICES[kind];
+        p.inventory[kind]++;
+        store.save();
+        game.shop();
+    },
+
+    setPartner: (id) => {
+        state.player.pokemon = state.player.team[id];
+        store.save();
+        game.viewDex();
     },
 
     viewDex: () => {
@@ -524,7 +605,7 @@ const game = {
         const allMons = [...STARTERS, ...EMOJIS];
         
         allMons.forEach(mon => {
-            const isCaught = state.player.caught.includes(mon.id);
+            const isCaught = state.player.caught.includes(mon.id), own = state.player.team[mon.id];
             const div = document.createElement('div');
             div.className = `flex items-center p-2 border ${isCaught ? 'bg-green-100 border-green-500' : 'bg-gray-200 border-gray-400 opacity-50'}`;
             
@@ -532,8 +613,9 @@ const game = {
                 <div class="text-2xl w-12 text-center">${isCaught ? mon.emoji : '❓'}</div>
                 <div>
                     <div class="font-bold text-xs">${isCaught ? mon.name : '??????'}</div>
-                    <div class="text-[0.6rem]">${mon.type}</div>
+                    <div class="text-[0.6rem]"><span class="type-badge" style="background:${TYPES[mon.type].color}">${mon.type}</span>${own ? ` Lvl ${own.lvl} · HP ${own.currentHp}/${own.maxHp}` : ''}</div>
                 </div>
+                ${own ? `<button class="btn-retro ml-auto" ${own === state.player.pokemon ? 'disabled' : ''} onclick="game.setPartner(${mon.id})">${own === state.player.pokemon ? '★' : 'USE'}</button>` : ''}
             `;
             ui.dexGrid.appendChild(div);
         });
@@ -542,6 +624,8 @@ const game = {
     },
 
     returnToHub: () => {
+        state.battleActive = false;
+        store.save();
         game.updateHubUI();
         game.switchView('hub');
     }
@@ -555,27 +639,15 @@ const battle = {
         state.battleActive = true;
         
         // Generate Enemy
-        const randomBase = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
-        // Scale enemy to player level +/- 1
-        const levelVariance = Math.floor(Math.random() * 3) - 1; // -1, 0, 1
-        let lvl = state.player.pokemon.lvl + levelVariance;
-        if(lvl < 1) lvl = 1;
-
-        // Calculate stats
-        const maxHp = Math.floor(randomBase.hp * (1 + (lvl * 0.1)));
-        const atk = Math.floor(randomBase.atk * (1 + (lvl * 0.1)));
-
-        state.enemy = {
-            ...randomBase,
-            lvl: lvl,
-            maxHp: maxHp,
-            currentHp: maxHp,
-            atk: atk
-        };
+        // Level: the partner's +/- 1
+        const lvl = Math.max(1, state.player.pokemon.lvl + Math.floor(Math.random() * 3) - 1);
+        state.enemy = makeMon(rollWild(state.player.pokemon.lvl), lvl);
 
         // Reset UI
+        ui.battleLog.innerHTML = '';
+        ui.battleEnemySprite.classList.remove('hidden', 'anim-flash', 'anim-shake');
         ui.battleEnemySprite.textContent = state.enemy.emoji;
-        ui.battleEnemyName.textContent = state.enemy.name;
+        ui.battleEnemyName.innerHTML = `${state.enemy.name} <span class="type-badge" style="background:${TYPES[state.enemy.type].color}">${state.enemy.type}</span>`;
         ui.battleEnemyLvl.textContent = state.enemy.lvl;
         ui.battlePlayerSprite.textContent = state.player.pokemon.emoji;
         ui.battlePlayerName.textContent = state.player.pokemon.name;
@@ -629,15 +701,14 @@ const battle = {
         setTimeout(() => ui.battlePlayerSprite.classList.remove('anim-shake'), 500);
 
         // Logic
-        const dmg = Math.floor(state.player.pokemon.atk * (0.8 + Math.random() * 0.4));
-        // Type bonus logic could go here
+        const { dmg, note } = rollDamage(state.player.pokemon, state.enemy);
         
         setTimeout(() => {
             ui.battleEnemySprite.classList.add('anim-flash');
             setTimeout(() => ui.battleEnemySprite.classList.remove('anim-flash'), 600);
             
-            state.enemy.currentHp -= dmg;
-            battle.log(`${state.player.pokemon.name} attacks! Dealt ${dmg} dmg.`);
+            state.enemy.currentHp = Math.max(0, state.enemy.currentHp - dmg);
+            battle.log(`${state.player.pokemon.name} attacks! Dealt ${dmg} dmg.${note}`);
             battle.updateBars();
 
             if (state.enemy.currentHp <= 0) {
@@ -653,11 +724,16 @@ const battle = {
             battle.log("No potions left!");
             return;
         }
+        const mon = state.player.pokemon;
+        if (mon.currentHp >= mon.maxHp) {
+            battle.log("HP is already full!");
+            return;
+        }
         state.player.inventory.potions--;
         ui.battleControls.classList.add('hidden');
         
-        const healAmt = 20;
-        state.player.pokemon.currentHp = Math.min(state.player.pokemon.maxHp, state.player.pokemon.currentHp + healAmt);
+        const healAmt = Math.min(mon.maxHp - mon.currentHp, Math.max(20, Math.floor(mon.maxHp * 0.4)));
+        mon.currentHp += healAmt;
         
         battle.log(`Used Potion. Healed ${healAmt} HP.`);
         battle.updateBars();
@@ -689,7 +765,11 @@ const battle = {
                 battle.log("Gotcha! The EmojiMon was caught!");
                 if (!state.player.caught.includes(state.enemy.id)) {
                     state.player.caught.push(state.enemy.id);
-                    battle.log("Added to EmojiDex.");
+                    battle.log("Added to EmojiDex. Pick it as partner there!");
+                }
+                const own = state.player.team[state.enemy.id];
+                if (!own || own.lvl < state.enemy.lvl) {
+                    if (own !== state.player.pokemon || !own) state.player.team[state.enemy.id] = { ...state.enemy, currentHp: state.enemy.maxHp };
                 }
                 ui.battleEndBtn.classList.remove('hidden');
                 ui.battleEnemySprite.classList.add('hidden');
@@ -716,13 +796,13 @@ const battle = {
         setTimeout(() => ui.battleEnemySprite.classList.remove('anim-shake'), 500);
 
         setTimeout(() => {
-            const dmg = Math.floor(state.enemy.atk * (0.8 + Math.random() * 0.4));
+            const { dmg, note } = rollDamage(state.enemy, state.player.pokemon);
             
             ui.battlePlayerSprite.classList.add('anim-flash');
             setTimeout(() => ui.battlePlayerSprite.classList.remove('anim-flash'), 600);
 
-            state.player.pokemon.currentHp -= dmg;
-            battle.log(`${state.enemy.name} attacks! Dealt ${dmg} dmg.`);
+            state.player.pokemon.currentHp = Math.max(0, state.player.pokemon.currentHp - dmg);
+            battle.log(`${state.enemy.name} attacks! Dealt ${dmg} dmg.${note}`);
             battle.updateBars();
 
             if (state.player.pokemon.currentHp <= 0) {
@@ -737,16 +817,19 @@ const battle = {
         battle.log(`Enemy ${state.enemy.name} fainted!`);
         ui.battleEnemySprite.classList.add('hidden');
         
+        const goldGain = state.enemy.lvl * 2 + state.enemy.rarity * 8;
+        state.player.gold += goldGain;
+
         // XP Gain
         const xpGain = Math.floor(state.enemy.lvl * 10 * 1.5);
         state.player.pokemon.xp += xpGain;
-        battle.log(`Gained ${xpGain} XP.`);
+        battle.log(`Gained ${xpGain} XP and ${goldGain} gold.`);
         
         // Level Up
-        if (state.player.pokemon.xp >= state.player.pokemon.nextLvlXp) {
+        while (state.player.pokemon.xp >= state.player.pokemon.nextLvlXp) {
             state.player.pokemon.lvl++;
             state.player.pokemon.xp -= state.player.pokemon.nextLvlXp;
-            state.player.pokemon.nextLvlXp = Math.floor(state.player.pokemon.nextLvlXp * 1.5);
+            state.player.pokemon.nextLvlXp = Math.floor(state.player.pokemon.nextLvlXp * 1.25);
             
             // Stat boost
             state.player.pokemon.maxHp += 5;
@@ -756,7 +839,9 @@ const battle = {
             battle.log(`${state.player.pokemon.name} grew to Lvl ${state.player.pokemon.lvl}!`);
         }
         
+        ui.battlePlayerLvl.textContent = state.player.pokemon.lvl;
         battle.updateBars();
+        store.save();
         ui.battleEndBtn.classList.remove('hidden');
     },
 
@@ -765,15 +850,15 @@ const battle = {
         battle.log(`You blacked out and rushed to the center.`);
         state.player.pokemon.currentHp = state.player.pokemon.maxHp;
         
-        // Wait then go back
-        setTimeout(() => {
-            game.returnToHub();
-        }, 3000);
+        store.save();
+        ui.battleEndBtn.classList.remove('hidden');
     }
 };
 
-// Initial Setup
-// (Usually handled by "Start Game" button, but preloading fonts etc is good)
+if (store.load()) {
+    document.getElementById('btn-continue').classList.remove('hidden');
+    document.getElementById('btn-new').textContent = 'NEW GAME';
+}
 </script>
 <script src="../../js/bgm.js" data-track="emojimon"></script>
 </body>

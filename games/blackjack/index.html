@@ -6,7 +6,7 @@
     <title>Royal Blackjack</title>
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../../css/game-mobile.css">
 <style>
@@ -41,7 +41,7 @@
     <a href="../../index.html" style="position:fixed;top:14px;left:14px;z-index:99999;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.6);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);transition:background .2s;" onmouseover="this.style.background='rgba(0,0,0,0.85)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">← Game Station</a>
     <div id="root"></div>
     <script type="text/babel">
-        const { useState, useEffect, useCallback } = React;
+        const { useState, useEffect, useRef } = React;
 
         // --- Inline Icons ---
         const RefreshCw    = ({size=16}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>;
@@ -68,9 +68,16 @@
             return s;
         };
 
+        const DECKS = 6;               // one shoe
+        const START_BALANCE = 1000, MIN_BET = 10, BALANCE_KEY = 'gs-blackjack-balance';
+        const loadBalance = () => {
+            try { const n = Math.floor(Number(localStorage.getItem(BALANCE_KEY))); return n > 0 ? n : START_BALANCE; }
+            catch (e) { return START_BALANCE; }
+        };
+
         const createDeck = () => {
             let deck = [];
-            for (let suit of SUITS) for (let val of VALUES) deck.push({...val, suit});
+            for (let n = 0; n < DECKS; n++) for (let suit of SUITS) for (let val of VALUES) deck.push({...val, suit});
             return shuffle(deck);
         };
 
@@ -130,29 +137,37 @@
             const [playerHands, setPlayerHands]     = useState([]);
             const [activeHandIndex, setActiveHandIndex] = useState(0);
             const [gameState, setGameState]         = useState('betting');
-            const [balance, setBalance]             = useState(1000);
+            const [balance, setBalance]             = useState(loadBalance);
+            const [tone, setTone]                   = useState('push');
+            const [busy, setBusy]                   = useState(false);
+            const busyRef                           = useRef(false);
+            // one action at a time: a second click while a card is landing is ignored
+            const lock = (on) => { busyRef.current = on; setBusy(on); };
             const [initialBet, setInitialBet]       = useState(0);
             const [message, setMessage]             = useState('');
 
             useEffect(() => { setDeck(createDeck()); }, []);
+            useEffect(() => {
+                try { localStorage.setItem(BALANCE_KEY, String(balance + (gameState === 'betting' ? initialBet : 0))); } catch (e) {}
+            }, [balance, initialBet, gameState]);
 
             const addToBet = (amount) => {
                 if (balance >= amount) { setBalance(p => p - amount); setInitialBet(p => p + amount); }
             };
             const clearBet = () => { setBalance(p => p + initialBet); setInitialBet(0); };
 
-            const finalizeGame = useCallback((finalDealerHand) => {
+            const finalizeGame = (finalDealerHand, hands) => {
                 setGameState('gameOver');
                 const dScore = calculateScore(finalDealerHand);
                 let totalWin = 0, winCount = 0, lossCount = 0, pushCount = 0;
 
-                playerHands.forEach(hand => {
+                hands.forEach(hand => {
                     const pScore = calculateScore(hand.cards);
                     if (hand.status === 'bust') {
                         lossCount++;
                     } else if (hand.status === 'blackjack') {
                         if (dScore === 21 && finalDealerHand.length === 2) { totalWin += hand.bet; pushCount++; }
-                        else { totalWin += hand.bet + (hand.bet * 1.5); winCount++; }
+                        else { totalWin += Math.ceil(hand.bet * 2.5); winCount++; }
                     } else {
                         if (dScore === 22)        { totalWin += hand.bet; pushCount++; }
                         else if (dScore > 21)     { totalWin += hand.bet * 2; winCount++; }
@@ -165,18 +180,22 @@
                 setBalance(p => p + totalWin);
                 let msg = `Results: ${winCount} Win, ${lossCount} Loss`;
                 if (pushCount > 0) msg += `, ${pushCount} Push`;
-                if (winCount === 2)              msg = "Perfect Round! Both Hands Win!";
-                else if (lossCount === 2)        msg = "House Wins Both Hands.";
-                else if (dScore === 22 && pushCount > 0) msg = "Dealer 22: Push!";
+                if (winCount === hands.length)       msg = "Perfect Round! All Hands Win!";
+                else if (lossCount === hands.length) msg = "House Takes All Hands.";
+                else if (pushCount === hands.length && dScore === 22) msg = "Dealer 22: Push!";
+                const net = totalWin - hands.reduce((sum, h) => sum + h.bet, 0);
+                if (net !== 0) msg += net > 0 ? ` +$${net}` : ` -$${-net}`;
+                setTone(net > 0 ? 'win' : net < 0 ? 'loss' : 'push');
                 setMessage(msg);
-            }, [playerHands]);
+            };
 
             const dealGame = async () => {
+                if (busyRef.current) return;
                 if (initialBet === 0) { setMessage("Place a bet to start!"); return; }
                 setGameState('dealing'); setMessage(''); setDealerHand([]); setPlayerHands([]); setActiveHandIndex(0);
 
                 let currentDeck = [...deck];
-                if (currentDeck.length < 20) currentDeck = createDeck();
+                if (currentDeck.length < 60) currentDeck = createDeck();
 
                 const betPerHand = initialBet / 2;
                 const p1_1 = currentDeck.pop(), p2_1 = currentDeck.pop(), d_1 = currentDeck.pop();
@@ -210,7 +229,7 @@
                 setPlayerHands(handsWithStatus);
 
                 if (handsWithStatus.every(h => h.status === 'blackjack')) {
-                    finalizeGame(initialDealer);
+                    finalizeGame(initialDealer, handsWithStatus);
                 } else {
                     const firstActive = handsWithStatus.findIndex(h => h.status === 'playing');
                     if (firstActive !== -1) { setActiveHandIndex(firstActive); setGameState('playing'); }
@@ -218,103 +237,90 @@
                 }
             };
 
-            const nextHandOrDealer = async () => {
-                let nextIndex = activeHandIndex + 1;
-                if (nextIndex < playerHands.length) {
-                    if (playerHands[nextIndex].status !== 'playing') {
-                        setActiveHandIndex(nextIndex);
-                        await wait(500);
-                        const remaining = playerHands.slice(nextIndex);
-                        if (remaining.some(h => h.status === 'playing')) setActiveHandIndex(nextIndex);
-                        else setGameState('dealerTurn');
-                    } else {
-                        setActiveHandIndex(nextIndex);
-                    }
-                } else {
-                    setGameState('dealerTurn');
-                }
+            // hands before the active one are always finished, so play moves to the first one still open
+            const nextHandOrDealer = (hands) => {
+                const next = hands.findIndex(h => h.status === 'playing');
+                if (next >= 0) setActiveHandIndex(next);
+                else setGameState('dealerTurn');
+            };
+            const replaceActive = (hand) => playerHands.map((h, i) => (i === activeHandIndex ? hand : h));
+            const act = async (fn) => {
+                if (busyRef.current || gameState !== 'playing') return;
+                lock(true);
+                try { await fn(); } finally { lock(false); }
             };
 
-            const hit = async () => {
+            const hit = () => act(async () => {
                 const newDeck = [...deck];
                 const card = newDeck.pop();
                 setDeck(newDeck);
-                const updatedHands = [...playerHands];
-                const currentHand = updatedHands[activeHandIndex];
-                currentHand.cards = [...currentHand.cards, card];
-                const score = calculateScore(currentHand.cards);
-                if (score > 21) currentHand.status = 'bust';
-                setPlayerHands(updatedHands);
-                if (score > 21) { await wait(500); nextHandOrDealer(); }
-            };
+                const cards = [...activeHand.cards, card], score = calculateScore(cards);
+                const hands = replaceActive({ ...activeHand, cards, status: score > 21 ? 'bust' : score === 21 ? 'stand' : 'playing' });
+                setPlayerHands(hands);
+                if (score >= 21) { await wait(500); nextHandOrDealer(hands); }
+            });
 
-            const stand = () => {
-                const updatedHands = [...playerHands];
-                updatedHands[activeHandIndex].status = 'stand';
-                setPlayerHands(updatedHands);
-                nextHandOrDealer();
-            };
+            const stand = () => act(async () => {
+                const hands = replaceActive({ ...activeHand, status: 'stand' });
+                setPlayerHands(hands);
+                nextHandOrDealer(hands);
+            });
 
-            const doubleDown = async () => {
-                const currentHand = playerHands[activeHandIndex];
-                if (balance < currentHand.bet) { setMessage("Insufficient funds!"); setTimeout(() => setMessage(''), 2000); return; }
-                setBalance(p => p - currentHand.bet);
+            const doubleDown = () => act(async () => {
+                if (!canDouble) return;
+                setBalance(p => p - activeHand.bet);
                 const newDeck = [...deck];
                 const card = newDeck.pop();
                 setDeck(newDeck);
-                const updatedHands = [...playerHands];
-                const h = updatedHands[activeHandIndex];
-                h.bet *= 2;
-                h.cards = [...h.cards, card];
-                const score = calculateScore(h.cards);
-                h.status = score > 21 ? 'bust' : 'doubled';
-                setPlayerHands(updatedHands);
+                const cards = [...activeHand.cards, card];
+                const hands = replaceActive({ cards, bet: activeHand.bet * 2, status: calculateScore(cards) > 21 ? 'bust' : 'doubled' });
+                setPlayerHands(hands);
                 await wait(800);
-                nextHandOrDealer();
-            };
+                nextHandOrDealer(hands);
+            });
 
-            const split = async () => {
-                const currentHand = playerHands[activeHandIndex];
-                if (balance < currentHand.bet) { setMessage("Insufficient funds!"); setTimeout(() => setMessage(''), 2000); return; }
-                setBalance(p => p - currentHand.bet);
+            const split = () => act(async () => {
+                if (!canSplit) return;
+                setBalance(p => p - activeHand.bet);
                 const newDeck = [...deck];
                 const c1 = newDeck.pop(), c2 = newDeck.pop();
                 setDeck(newDeck);
-                const h1 = { cards: [currentHand.cards[0], c1], bet: currentHand.bet, status: 'playing' };
-                const h2 = { cards: [currentHand.cards[1], c2], bet: currentHand.bet, status: 'playing' };
-                const updatedHands = [...playerHands];
-                updatedHands.splice(activeHandIndex, 1, h1, h2);
-                setPlayerHands(updatedHands);
-            };
+                const make = (kept, drawn) => ({ cards: [kept, drawn], bet: activeHand.bet, status: calculateScore([kept, drawn]) === 21 ? 'stand' : 'playing' });
+                const hands = [...playerHands];
+                hands.splice(activeHandIndex, 1, make(activeHand.cards[0], c1), make(activeHand.cards[1], c2));
+                setPlayerHands(hands);
+                if (hands[activeHandIndex].status !== 'playing') { await wait(500); nextHandOrDealer(hands); }
+            });
 
+            // Swap the second cards. A 21 made by switching counts as 21, not blackjack;
+            // switching back restores a hand that was dealt as one.
             const switchCards = () => {
-                if (playerHands.length !== 2 || playerHands[0].cards.length !== 2 || playerHands[1].cards.length !== 2) return;
-                const newHands = JSON.parse(JSON.stringify(playerHands));
-                const c1 = newHands[0].cards[1], c2 = newHands[1].cards[1];
-                newHands[0].cards[1] = c2; newHands[1].cards[1] = c1;
-                newHands[0].status = 'playing'; newHands[1].status = 'playing';
-                setPlayerHands(newHands);
+                if (busyRef.current || !canSwitch) return;
+                const [h1, h2] = playerHands;
+                const swap = (h, card) => {
+                    const cards = [h.cards[0], card], natural = !h.switched ? h.status === 'blackjack' : !!h.natural;
+                    const switched = !h.switched;
+                    return { ...h, cards, switched, natural, status: !switched && natural ? 'blackjack' : 'playing' };
+                };
+                const hands = [swap(h1, h2.cards[1]), swap(h2, h1.cards[1])];
+                setPlayerHands(hands);
+                setActiveHandIndex(hands.findIndex(h => h.status === 'playing'));
             };
 
-            // Dealer auto-play
+            // Dealer auto-play: only draws when a standing hand depends on it
             useEffect(() => {
                 if (gameState !== 'dealerTurn') return;
-                const run = async () => {
-                    const allBusted = playerHands.every(h => h.status === 'bust');
-                    const dScore = calculateScore(dealerHand);
-                    if (dScore < 17 && !allBusted) {
-                        await wait(800);
-                        const newDeck = [...deck];
-                        const card = newDeck.pop();
-                        setDeck(newDeck);
-                        setDealerHand(prev => [...prev, card]);
-                    } else {
-                        await wait(400);
-                        finalizeGame(dealerHand);
-                    }
-                };
-                run();
-            }, [gameState, dealerHand, deck, playerHands, finalizeGame]);
+                const contested = playerHands.some(h => h.status !== 'bust' && h.status !== 'blackjack');
+                const draws = contested && calculateScore(dealerHand) < 17;
+                const timer = setTimeout(() => {
+                    if (!draws) { finalizeGame(dealerHand, playerHands); return; }
+                    const newDeck = [...deck];
+                    const card = newDeck.pop();
+                    setDeck(newDeck);
+                    setDealerHand([...dealerHand, card]);
+                }, draws ? 800 : 400);
+                return () => clearTimeout(timer);
+            }, [gameState, dealerHand]);
 
             const isDealerHidden = gameState === 'playing' || gameState === 'dealing';
             const dealerScore    = isDealerHidden && dealerHand.length > 0 ? calculateScore([dealerHand[0]]) : calculateScore(dealerHand);
@@ -322,7 +328,7 @@
             const activeHandScore= activeHand ? calculateScore(activeHand.cards) : 0;
             const canDouble      = activeHand && activeHand.cards.length === 2 && balance >= activeHand.bet && activeHandScore >= 9 && activeHandScore <= 11;
             const canSplit       = activeHand && playerHands.length < 4 && activeHand.cards.length === 2 && activeHand.cards[0].value === activeHand.cards[1].value && balance >= activeHand.bet;
-            const canSwitch      = gameState === 'playing' && activeHandIndex === 0 && playerHands.length === 2 && playerHands[0].cards.length === 2 && playerHands[1].cards.length === 2;
+            const canSwitch      = gameState === 'playing' && playerHands.length === 2 && !playerHands.some(h => h.status === 'stand' || h.status === 'doubled' || h.status === 'bust') && playerHands[0].cards.length === 2 && playerHands[1].cards.length === 2;
 
             return (
                 <div className="bj-root min-h-[100dvh] bg-green-900 text-white font-sans overflow-hidden flex flex-col">
@@ -367,9 +373,9 @@
                             <div className="h-10 sm:h-12 flex items-center justify-center">
                                 {message && (
                                     <div className={`px-6 py-2 rounded-full font-bold text-lg shadow-2xl animate-bounce border
-                                        ${gameState === 'gameOver' && message.includes('Win') ? 'bg-yellow-500 text-black border-yellow-300' : ''}
-                                        ${gameState === 'gameOver' && message.includes('Bust') ? 'bg-red-600 text-white border-red-400' : ''}
-                                        ${gameState === 'gameOver' && message.includes('Push') ? 'bg-gray-600 text-white border-gray-400' : ''}
+                                        ${gameState === 'gameOver' && tone === 'win' ? 'bg-yellow-500 text-black border-yellow-300' : ''}
+                                        ${gameState === 'gameOver' && tone === 'loss' ? 'bg-red-600 text-white border-red-400' : ''}
+                                        ${gameState === 'gameOver' && tone === 'push' ? 'bg-gray-600 text-white border-gray-400' : ''}
                                         ${gameState !== 'gameOver' ? 'bg-black/50 text-white border-white/20' : ''}
                                     `}>{message}</div>
                                 )}
@@ -425,6 +431,8 @@
                                         </div>
                                         {initialBet > 0 && <button onClick={clearBet} className="px-3 sm:px-4 py-3 sm:py-2 text-sm text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded transition-colors">Clear</button>}
                                     </div>
+                                    {balance + initialBet < MIN_BET && <button onClick={() => { setInitialBet(0); setBalance(START_BALANCE); }}
+                                        className="px-6 py-3 rounded-full font-bold text-sm bg-green-600 hover:bg-green-500 text-white">Out of chips? Refill $1000</button>}
                                     <button onClick={dealGame} disabled={initialBet === 0}
                                         className={`bj-deal sm:mt-2 px-4 sm:px-12 py-3 rounded-full font-bold text-sm sm:text-lg uppercase tracking-wider shadow-lg transition-all ${initialBet > 0 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-black hover:scale-105' : 'bg-gray-700 text-gray-400 cursor-not-allowed'}`}>
                                         Deal (2 Hands)
@@ -441,13 +449,13 @@
                             {gameState === 'playing' && (
                                 <div className="flex flex-col gap-4">
                                     <div className="flex justify-center gap-4 sm:gap-8">
-                                        <button onClick={hit} className="flex flex-col items-center gap-2 group w-20">
+                                        <button onClick={hit} disabled={busy} className="flex flex-col items-center gap-2 group w-20">
                                             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-green-600 border-4 border-green-500 shadow-lg flex items-center justify-center group-hover:bg-green-500 group-hover:scale-110 transition-all group-active:scale-95">
                                                 <span className="text-2xl font-bold text-white">+</span>
                                             </div>
                                             <span className="text-xs sm:text-sm font-bold text-green-400 uppercase tracking-widest">Hit</span>
                                         </button>
-                                        <button onClick={stand} className="flex flex-col items-center gap-2 group w-20">
+                                        <button onClick={stand} disabled={busy} className="flex flex-col items-center gap-2 group w-20">
                                             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-red-600 border-4 border-red-500 shadow-lg flex items-center justify-center group-hover:bg-red-500 group-hover:scale-110 transition-all group-active:scale-95">
                                                 <span className="text-lg font-bold text-white">✋</span>
                                             </div>

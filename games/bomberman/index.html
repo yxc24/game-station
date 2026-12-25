@@ -55,14 +55,15 @@
         .brick { background-color: #b97a57; background-image: linear-gradient(335deg, #a06b4c 23px, transparent 23px), linear-gradient(155deg, #a06b4c 23px, transparent 23px), linear-gradient(335deg, #a06b4c 23px, transparent 23px), linear-gradient(155deg, #a06b4c 23px, transparent 23px); background-size: 58px 58px; background-position: 0px 2px, 4px 35px, 29px 31px, 34px 6px; }
         .player { z-index: 10; }
         .bomb { animation: pulse 1s infinite; }
-        .explosion { background-color: #ff9900; animation: flash 0.5s; z-index: 20;}
+        .explosion { background: #ff9900; animation: flash 0.5s forwards; z-index: 20;}
         @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
-        @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes flash { 0% { background-color: #ffe066; } 100% { background-color: #d9480f; } }
         
         #status-bar, #controls {
             display: flex;
             justify-content: space-around;
             align-items: center;
+            gap: 8px;
             padding: 10px;
             background-color: #333;
             border-radius: 8px;
@@ -172,6 +173,7 @@
     <h1 class="text-3xl mb-4">炸 弹 人</h1>
     <div id="game-grid"></div>
     <div id="status-bar">
+        <div class="status-item" id="level-status">🏁: 1/5</div>
         <div class="status-item" id="bombs-status">💣: 1/1</div>
         <div class="status-item" id="flame-status">💥: 1</div>
         <div class="status-item" id="enemies-status">👾: 0</div>
@@ -200,6 +202,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- DOM 元素获取 ---
     const gridElement = document.getElementById('game-grid');
+    const levelStatus = document.getElementById('level-status');
     const bombsStatus = document.getElementById('bombs-status');
     const flameStatus = document.getElementById('flame-status');
     const enemiesStatus = document.getElementById('enemies-status');
@@ -217,28 +220,40 @@ document.addEventListener('DOMContentLoaded', () => {
         PLAYER: 3,
         ENEMY: 4,
         DOOR: 5,
-        BOMB_UP: 6,
-        FLAME_UP: 7,
+        FLAME_UP: 6,
+        BOMB_UP: 7,
     };
-    const BOMB_TIMER = 2500; // 炸弹爆炸时间 (ms)
+    const ITEM_ICON = { [CELL_TYPE.DOOR]: '🚪', [CELL_TYPE.BOMB_UP]: '➕', [CELL_TYPE.FLAME_UP]: '💥' };
+    const DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+    const TICK = 50;            // 游戏时钟步长 (ms)
+    const BOMB_TIMER = 2500;    // 炸弹爆炸时间 (ms)
     const EXPLOSION_TIMER = 500; // 爆炸火焰持续时间 (ms)
+    // 每关：敌人数量、走一格的时间 (ms)、追着玩家走的概率、砖块密度
+    const LEVELS = [
+        { step: 800, chase: 0.1 },
+        { enemies: 5, step: 700, chase: 0.2, bricks: 0.55 },
+        { enemies: 6, step: 600, chase: 0.35, bricks: 0.5 },
+        { enemies: 7, step: 500, chase: 0.45, bricks: 0.45 },
+        { enemies: 8, step: 430, chase: 0.55, bricks: 0.4 },
+    ];
 
     // --- 游戏状态变量 ---
     let grid = [];
     let playerPos = { x: 1, y: 1 };
     let enemies = [];
-    let bombs = [];
-    let gameStats = {
-        bombsMax: 1,
-        flamePower: 1,
-        enemiesLeft: 0
-    };
+    let bombs = [];   // { x, y, at: 爆炸时刻 }
+    let flames = [];  // { x, y, until: 熄灭时刻 }
+    let clock = 0;    // 游戏时钟：切到后台时会停
+    let level = 0;
+    let gameStats = { bombsMax: 1, flamePower: 1 };
+    let levelStartStats = { ...gameStats };
     let isGameOver = false;
+    let onModal = null;
 
     // --- 关卡布局 ---
     // 0: 空地, 1: 石墙, 2: 砖墙, 3: 玩家, 4: 敌人
     // 5: 门(藏在砖墙下), 6: 炸弹威力道具, 7: 炸弹数量道具
-    const levelLayout = [
+    const firstLayout = [
         [1,1,1,1,1,1,1,1,1,1,1,1,1],
         [1,3,0,2,2,4,2,2,2,2,2,0,1],
         [1,0,1,2,1,2,1,4,1,2,1,0,1],
@@ -251,236 +266,188 @@ document.addEventListener('DOMContentLoaded', () => {
         [1,0,2,2,2,2,2,2,4,2,2,0,1],
         [1,1,1,1,1,1,1,1,1,1,1,1,1],
     ];
-    
+
+    function shuffle(a) {
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+        return a;
+    }
+    // 第二关起随机生成：起点旁边两格一定是空的，敌人离起点至少 6 步
+    function randomLayout({ enemies: count, bricks }) {
+        const m = firstLayout.map((row, y) => row.map((v, x) => (v === CELL_TYPE.WALL ? 1 : x + y > 3 && Math.random() < bricks ? 2 : 0)));
+        m[1][1] = 3;
+        const cells = shuffle(m.flatMap((row, y) => row.map((v, x) => ({ v, x, y }))).filter(c => c.v !== 1 && c.x + c.y >= 8));
+        cells.splice(0, count).forEach(c => { m[c.y][c.x] = 4; });
+        [5, 6, 7].forEach((v, i) => { const c = cells[i]; m[c.y][c.x] = v; });
+        return m;
+    }
+
     // --- 游戏初始化 ---
-    function initGame() {
-        grid = [];
+    function startLevel(n, stats) {
+        level = n;
+        gameStats = { ...stats };
+        levelStartStats = { ...stats };
         enemies = [];
         bombs = [];
+        flames = [];
+        clock = 0;
         isGameOver = false;
-        gameStats = { bombsMax: 1, flamePower: 1, enemiesLeft: 0 };
-        
-        // 解析关卡布局
-        for (let y = 0; y < GRID_HEIGHT; y++) {
-            const row = [];
-            for (let x = 0; x < GRID_WIDTH; x++) {
-                const cellType = levelLayout[y][x];
-                let cellData = { type: cellType, hiddenItem: null };
-
-                if (cellType === CELL_TYPE.PLAYER) {
-                    playerPos = { x, y };
-                    cellData.type = CELL_TYPE.PATH;
-                } else if (cellType === CELL_TYPE.ENEMY) {
-                    enemies.push({ x, y, alive: true });
-                    gameStats.enemiesLeft++;
-                    cellData.type = CELL_TYPE.PATH;
-                } else if (cellType >= CELL_TYPE.DOOR) {
-                    cellData.hiddenItem = cellType;
-                    cellData.type = CELL_TYPE.BRICK;
-                }
-                row.push(cellData);
+        const layout = n === 0 ? firstLayout : randomLayout(LEVELS[n]);
+        grid = layout.map((row, y) => row.map((v, x) => {
+            if (v === CELL_TYPE.PLAYER) { playerPos = { x, y }; return { type: CELL_TYPE.PATH, hiddenItem: null }; }
+            if (v === CELL_TYPE.ENEMY) {
+                enemies.push({ x, y, dir: null, next: LEVELS[n].step + Math.random() * LEVELS[n].step });
+                return { type: CELL_TYPE.PATH, hiddenItem: null };
             }
-            grid.push(row);
-        }
-        
+            if (v >= CELL_TYPE.DOOR) return { type: CELL_TYPE.BRICK, hiddenItem: v };
+            return { type: v, hiddenItem: null };
+        }));
         modal.style.display = 'none';
         renderAll();
     }
+    function initGame() { startLevel(0, { bombsMax: 1, flamePower: 1 }); }
 
-    // --- 渲染逻辑 ---
+    // --- 渲染逻辑：格子只建一次，之后只改变了的格子 ---
+    const cells = [];
+    for (let i = 0; i < GRID_WIDTH * GRID_HEIGHT; i++) {
+        const el = document.createElement('div');
+        gridElement.appendChild(el);
+        cells.push({ el, key: '' });
+    }
     function renderAll() {
-        if (isGameOver) return;
-        gridElement.innerHTML = ''; // 清空棋盘
-        
         for (let y = 0; y < GRID_HEIGHT; y++) {
             for (let x = 0; x < GRID_WIDTH; x++) {
-                const cell = document.createElement('div');
-                cell.className = 'cell';
-                const cellData = grid[y][x];
-
-                // 基础地形
-                if (cellData.type === CELL_TYPE.WALL) cell.classList.add('wall');
-                else if (cellData.type === CELL_TYPE.BRICK) cell.classList.add('brick');
-                else cell.classList.add('path');
-
-                // 道具 (在空地上)
-                if (cellData.type === CELL_TYPE.DOOR) cell.innerHTML = '🚪';
-                if (cellData.type === CELL_TYPE.BOMB_UP) cell.innerHTML = '➕';
-                if (cellData.type === CELL_TYPE.FLAME_UP) cell.innerHTML = '💥';
-                
-                gridElement.appendChild(cell);
+                const type = grid[y][x].type, here = o => o.x === x && o.y === y;
+                let cls = type === CELL_TYPE.WALL ? 'cell wall' : type === CELL_TYPE.BRICK ? 'cell brick' : 'cell path';
+                let icon = ITEM_ICON[type] || '';
+                if (bombs.some(here)) { icon = '💣'; cls += ' bomb'; }
+                if (enemies.some(here)) icon = '👾';
+                if (here(playerPos)) { icon = isGameOver && modal.dataset.win !== '1' ? '💀' : '👤'; cls += ' player'; }
+                if (flames.some(here)) cls += ' explosion';
+                const c = cells[y * GRID_WIDTH + x], key = cls + icon;
+                if (c.key === key) continue;
+                c.key = key; c.el.className = cls; c.el.textContent = icon;
             }
         }
-        
-        // 渲染炸弹
-        bombs.forEach(bomb => {
-            const index = bomb.y * GRID_WIDTH + bomb.x;
-            gridElement.children[index].innerHTML = '💣';
-            gridElement.children[index].classList.add('bomb');
-        });
-
-        // 渲染敌人
-        enemies.forEach(enemy => {
-            if (enemy.alive) {
-                const index = enemy.y * GRID_WIDTH + enemy.x;
-                gridElement.children[index].innerHTML = '👾';
-            }
-        });
-
-        // 渲染玩家
-        const playerIndex = playerPos.y * GRID_WIDTH + playerPos.x;
-        gridElement.children[playerIndex].innerHTML = '👤';
-        gridElement.children[playerIndex].classList.add('player');
-
         updateStatus();
     }
 
     function updateStatus() {
-        bombsStatus.textContent = `💣: ${bombs.length}/${gameStats.bombsMax}`;
+        levelStatus.textContent = `🏁: ${level + 1}/${LEVELS.length}`;
+        bombsStatus.textContent = `💣: ${gameStats.bombsMax - bombs.length}/${gameStats.bombsMax}`;
         flameStatus.textContent = `💥: ${gameStats.flamePower}`;
-        enemiesStatus.textContent = `👾: ${gameStats.enemiesLeft}`;
+        enemiesStatus.textContent = `👾: ${enemies.length}`;
     }
 
-    // --- 玩家移动和操作 ---
+    // --- 移动规则：玩家和敌人都不能穿墙、穿砖、穿炸弹 ---
+    function canEnter(x, y) {
+        const c = grid[y] && grid[y][x];
+        return !!c && c.type !== CELL_TYPE.WALL && c.type !== CELL_TYPE.BRICK && !bombs.some(b => b.x === x && b.y === y);
+    }
+
     function movePlayer(dx, dy) {
-        if (isGameOver) return;
-
-        const newX = playerPos.x + dx;
-        const newY = playerPos.y + dy;
-
-        if (newX < 0 || newX >= GRID_WIDTH || newY < 0 || newY >= GRID_HEIGHT) return;
-
-        const targetCell = grid[newY][newX];
-        const isBombAtTarget = bombs.some(b => b.x === newX && b.y === newY);
-
-        if (targetCell.type === CELL_TYPE.PATH || targetCell.type >= CELL_TYPE.DOOR && !isBombAtTarget) {
-            playerPos.x = newX;
-            playerPos.y = newY;
-            
-            // 拾取道具
-            if (targetCell.type === CELL_TYPE.BOMB_UP) {
-                gameStats.bombsMax++;
-                targetCell.type = CELL_TYPE.PATH;
-            } else if (targetCell.type === CELL_TYPE.FLAME_UP) {
-                gameStats.flamePower++;
-                targetCell.type = CELL_TYPE.PATH;
-            } else if (targetCell.type === CELL_TYPE.DOOR) {
-                if (gameStats.enemiesLeft === 0) {
-                    gameOver(true); // 胜利
-                }
-            }
-            checkEnemyCollision();
-            renderAll();
-        }
+        const x = playerPos.x + dx, y = playerPos.y + dy;
+        if (isGameOver || !canEnter(x, y)) return;
+        playerPos = { x, y };
+        const cell = grid[y][x];
+        if (cell.type === CELL_TYPE.BOMB_UP) { gameStats.bombsMax++; cell.type = CELL_TYPE.PATH; }
+        if (cell.type === CELL_TYPE.FLAME_UP) { gameStats.flamePower++; cell.type = CELL_TYPE.PATH; }
+        checkState();
+        renderAll();
     }
 
     function placeBomb() {
         if (isGameOver || bombs.length >= gameStats.bombsMax) return;
-        
-        // 防止在同一个地方重复放炸弹
-        if (bombs.some(b => b.x === playerPos.x && b.y === playerPos.y)) return;
-
-        const bomb = { x: playerPos.x, y: playerPos.y };
-        bombs.push(bomb);
+        const { x, y } = playerPos;
+        if (bombs.some(b => b.x === x && b.y === y)) return; // 同一格不重复放
+        bombs.push({ x, y, at: clock + BOMB_TIMER });
         renderAll();
-
-        setTimeout(() => {
-            explode(bomb.x, bomb.y);
-        }, BOMB_TIMER);
     }
 
-    // --- 爆炸逻辑 ---
-    function explode(x, y) {
-        // 从炸弹列表中移除
-        bombs = bombs.filter(b => !(b.x === x && b.y === y));
-        
-        const explosionCoords = new Set();
-        explosionCoords.add(`${x},${y}`); // 中心点
+    // --- 敌人：平常直走，走不通或偶尔转弯；关卡越后越会追人 ---
+    function moveEnemy(e) {
+        const open = DIRS.filter(([dx, dy]) => canEnter(e.x + dx, e.y + dy)
+            && !flames.some(f => f.x === e.x + dx && f.y === e.y + dy)
+            && !enemies.some(o => o !== e && o.x === e.x + dx && o.y === e.y + dy));
+        if (!open.length) return;
+        const dist = ([dx, dy]) => Math.abs(e.x + dx - playerPos.x) + Math.abs(e.y + dy - playerPos.y);
+        let d;
+        if (Math.random() < LEVELS[level].chase) d = open.reduce((a, b) => (dist(b) < dist(a) ? b : a));
+        else if (e.dir && open.includes(e.dir) && Math.random() < 0.75) d = e.dir;
+        else d = open[Math.floor(Math.random() * open.length)];
+        e.dir = d; e.x += d[0]; e.y += d[1];
+    }
 
-        const directions = [[0,1], [0,-1], [1,0], [-1,0]];
-        directions.forEach(([dx, dy]) => {
-            for (let i = 1; i <= gameStats.flamePower; i++) {
-                const ex = x + dx * i;
-                const ey = y + dy * i;
-
-                if (ex < 0 || ex >= GRID_WIDTH || ey < 0 || ey >= GRID_HEIGHT) break;
-                
-                const cell = grid[ey][ex];
-                if (cell.type === CELL_TYPE.WALL) break; // 石墙挡住爆炸
-
-                explosionCoords.add(`${ex},${ey}`);
-                
-                if (cell.type === CELL_TYPE.BRICK) break; // 砖墙挡住爆炸，但砖墙本身会被炸毁
-            }
-        });
-
-        // 应用爆炸效果
-        const affectedCells = [];
-        explosionCoords.forEach(coord => {
-            const [ex, ey] = coord.split(',').map(Number);
-            const index = ey * GRID_WIDTH + ex;
-            const cellElement = gridElement.children[index];
-            if (cellElement) {
-                cellElement.innerHTML = '';
-                cellElement.classList.add('explosion');
-                affectedCells.push({x: ex, y: ey, element: cellElement});
-            }
-
-            // 检查玩家是否被炸到
-            if (playerPos.x === ex && playerPos.y === ey) {
-                gameOver(false);
-            }
-            
-            // 检查敌人是否被炸到
-            enemies.forEach(enemy => {
-                if (enemy.alive && enemy.x === ex && enemy.y === ey) {
-                    enemy.alive = false;
-                    gameStats.enemiesLeft--;
+    // --- 爆炸：火焰碰到别的炸弹会连锁引爆 ---
+    function explode(first) {
+        const queue = [first], broken = [];
+        while (queue.length) {
+            const bomb = queue.pop();
+            if (!bombs.includes(bomb)) continue;
+            bombs = bombs.filter(b => b !== bomb);
+            const burn = (x, y) => {
+                flames.push({ x, y, until: clock + EXPLOSION_TIMER });
+                const other = bombs.find(b => b.x === x && b.y === y);
+                if (other) queue.push(other);
+            };
+            burn(bomb.x, bomb.y);
+            DIRS.forEach(([dx, dy]) => {
+                for (let i = 1; i <= gameStats.flamePower; i++) {
+                    const x = bomb.x + dx * i, y = bomb.y + dy * i, cell = grid[y][x];
+                    if (cell.type === CELL_TYPE.WALL) break;
+                    burn(x, y);
+                    if (cell.type === CELL_TYPE.BRICK) { broken.push(cell); break; }
                 }
             });
-
-            // 检查是否炸到砖墙
-            const gridCell = grid[ey][ex];
-            if (gridCell.type === CELL_TYPE.BRICK) {
-                gridCell.type = gridCell.hiddenItem ? gridCell.hiddenItem : CELL_TYPE.PATH;
-                gridCell.hiddenItem = null;
-            }
+        }
+        broken.forEach(cell => {
+            if (cell.type !== CELL_TYPE.BRICK) return;
+            cell.type = cell.hiddenItem || CELL_TYPE.PATH;
+            cell.hiddenItem = null;
         });
-
-        // 清除爆炸效果
-        setTimeout(() => {
-            affectedCells.forEach(({element}) => {
-                element.classList.remove('explosion');
-            });
-            renderAll(); // 重新渲染以显示被破坏的墙和死亡的敌人
-        }, EXPLOSION_TIMER);
     }
-    
-    // --- 碰撞检测和游戏结束 ---
-    function checkEnemyCollision() {
-        enemies.forEach(enemy => {
-            if (enemy.alive && enemy.x === playerPos.x && enemy.y === playerPos.y) {
-                gameOver(false);
-            }
-        });
+
+    // --- 胜负判断：火焰在熄灭前都会伤人 ---
+    function checkState() {
+        const burning = o => flames.some(f => f.x === o.x && f.y === o.y);
+        enemies = enemies.filter(e => !burning(e));
+        if (burning(playerPos) || enemies.some(e => e.x === playerPos.x && e.y === playerPos.y)) { gameOver(false); return; }
+        if (!enemies.length && grid[playerPos.y][playerPos.x].type === CELL_TYPE.DOOR) gameOver(true);
     }
 
     function gameOver(isWin) {
         if (isGameOver) return;
         isGameOver = true;
+        const last = level === LEVELS.length - 1;
+        modal.dataset.win = isWin ? '1' : '0';
+        modalTitle.textContent = !isWin ? '游戏结束' : last ? '全部通关!' : `第 ${level + 1} 关过关!`;
+        restartBtn.textContent = !isWin ? `重试第 ${level + 1} 关` : last ? '再玩一次' : '下一关';
+        onModal = !isWin ? () => startLevel(level, levelStartStats) : last ? initGame : () => startLevel(level + 1, gameStats);
         modal.style.display = 'flex';
-        modalTitle.textContent = isWin ? '你赢了!' : '游戏结束';
+    }
+
+    function tick() {
+        if (isGameOver || document.hidden) return;
+        clock += TICK;
+        flames = flames.filter(f => f.until > clock);
+        bombs.filter(b => b.at <= clock).forEach(b => { if (bombs.includes(b)) explode(b); });
+        checkState();
+        if (!isGameOver) {
+            enemies.forEach(e => { if (clock >= e.next) { e.next = clock + LEVELS[level].step; moveEnemy(e); } });
+            checkState();
+        }
+        renderAll();
     }
 
     // --- 事件监听 ---
     document.addEventListener('keydown', (e) => {
-        if (isGameOver) return;
+        if (isGameOver) return; // 弹窗打开时，空格和回车留给按钮
+        if (e.key.startsWith('Arrow')) e.preventDefault(); // 不让方向键滚动页面
         switch(e.key.toLowerCase()) {
             case 'w': case 'arrowup': movePlayer(0, -1); break;
             case 's': case 'arrowdown': movePlayer(0, 1); break;
             case 'a': case 'arrowleft': movePlayer(-1, 0); break;
             case 'd': case 'arrowright': movePlayer(1, 0); break;
-            case 'b': case ' ': e.preventDefault(); placeBomb(); break;
+            case 'b': case ' ': e.preventDefault(); if (!e.repeat) placeBomb(); break;
         }
     });
 
@@ -508,10 +475,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
     document.getElementById('controls').addEventListener('contextmenu', e => e.preventDefault());
 
-    restartBtn.addEventListener('click', initGame);
+    restartBtn.addEventListener('click', () => onModal && onModal());
 
     // --- 启动游戏 ---
     initGame();
+    setInterval(tick, TICK);
 });
 </script>
 <script src="../../js/bgm.js" data-track="bomberman"></script>

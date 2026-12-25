@@ -838,6 +838,7 @@ function resetBlind() {
 }
 
 function startBlind() {
+  saveRun();
   resetBlind();
   setCM(0, 0);
   $('#handName').innerHTML = IDLE_HAND;
@@ -1113,14 +1114,14 @@ async function playHand() {
     winBlind();
     return;
   }
-  if (S.handsLeft <= 0) {
+  drawUp();
+  if (S.handsLeft <= 0 || !S.hand.length) {  // a thinned deck can run dry before the hands do
     busy = false;
     sfx.lose();
     gameOver();
     return;
   }
-  sfx.deal(S.handSize - S.hand.length);
-  drawUp();
+  sfx.deal(S.handSize);
   setCM(0, 0);
   $('#handName').innerHTML = IDLE_HAND;
   busy = false;
@@ -1177,6 +1178,7 @@ function discardCards() {
   sfx.deal(S.handSize - S.hand.length);
   drawUp();
   renderAll();
+  if (!S.hand.length) { sfx.lose(); gameOver(); }
 }
 
 function useReport(i) {
@@ -1241,6 +1243,7 @@ function winBlind() {
 }
 
 function marginCall(fee) {
+  clearRun();
   renderAll();
   openModal(`
     <div class="title-screen">
@@ -1272,6 +1275,7 @@ function victory() {
 }
 
 function gameOver() {
+  clearRun();
   saveBest();
   const best = loadBest();
   renderAll();
@@ -1536,6 +1540,23 @@ function reroll() {
 }
 
 /* ---------- Persistence ---------- */
+/* The run is saved at the start of every blind, so closing the tab costs one blind at most. */
+let live = false;  // false while the throwaway run sits behind the title screen
+function saveRun() { if (live) try { localStorage.setItem('bullrun-run', JSON.stringify(S)); } catch { /* storage full or blocked */ } }
+function clearRun() { live = false; localStorage.removeItem('bullrun-run'); }
+function loadRun() {
+  try {
+    const r = JSON.parse(localStorage.getItem('bullrun-run'));
+    return r && Array.isArray(r.deck) && Array.isArray(r.market) && r.boss ? r : null;
+  } catch { return null; }
+}
+function resumeRun() {
+  const r = loadRun();
+  if (!r) { startRun(); return; }
+  closeModal(); sfx.bell(); live = true;
+  S = { ...freshState(), ...r };
+  startBlind();
+}
 function loadBest() {
   try { return JSON.parse(localStorage.getItem('bullrun-best')) || { ante: 0, hand: 0 }; }
   catch { return { ante: 0, hand: 0 }; }
@@ -1877,7 +1898,7 @@ function showLevels() {
 }
 
 function showTitle() {
-  const best = loadBest();
+  const best = loadBest(), run = loadRun();
   openModal(`
     <div class="title-screen">
       <div class="art hero solid title" style="--tone:#C1603F"><div class="clip">${rose(13)}</div><div class="fan" id="fan"></div></div>
@@ -1891,7 +1912,8 @@ function showTitle() {
       </ul>
       <div class="sub" style="margin-top:10px">股价走势为随机模拟 · 历史最远：季度 ${best.ante || '-'}</div>
       <div class="actions" style="justify-content:center">
-        <button class="btn-primary big" style="padding:12px 32px;font-size:16px" onclick="startRun()">敲钟开盘</button>
+        ${run ? `<button class="btn-primary big" style="padding:12px 32px;font-size:16px" onclick="resumeRun()">继续：季度 ${run.ante} · 第 ${run.blind + 1} 关</button>` : ''}
+        <button class="${run ? '' : 'btn-primary '}big" style="padding:12px 32px;font-size:16px" onclick="startRun()">${run ? '重新开局' : '敲钟开盘'}</button>
       </div>
     </div>
   `);
@@ -1903,7 +1925,7 @@ function showTitle() {
   });
 }
 
-function startRun() { closeModal(); sfx.bell(); newRun(); }
+function startRun() { closeModal(); sfx.bell(); live = true; newRun(); }
 
 /* Traders show only icon and name on phones, so a tap opens the full text. */
 function showTrader(i) {

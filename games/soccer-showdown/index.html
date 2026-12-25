@@ -255,14 +255,18 @@ function kickBall(from, tx, ty, power, spread){
 
 // ---------- input ----------
 addEventListener('keydown', e=>{
+  if (state==='menu' || state==='end') return; // leave Space/arrows to the buttons
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   keys[e.key.toLowerCase()] = true;
+  if (e.repeat) return;
   if (e.key===' ') startCharge();
+  if (e.key.toLowerCase()==='x' && state==='play') doPass();
 });
+function releaseKeys(){ for (const k in keys) keys[k]=false; charging=false; powCharge=0; }
+addEventListener('blur', releaseKeys);
 addEventListener('keyup', e=>{
   keys[e.key.toLowerCase()] = false;
   if (e.key===' ') releaseCharge();
-  if (e.key.toLowerCase()==='x' && state==='play') doPass();
 });
 function startCharge(){ if (!charging && state==='play'){ charging = true; powCharge = 0.3; } }
 function releaseCharge(){ if (charging){ doShoot(); charging=false; powCharge=0; } }
@@ -527,6 +531,11 @@ function update(dt){
     ball.x = o.x + o.faceX*(o.r+6);
     ball.y = o.y + o.faceY*(o.r+6);
     ball.vx = 0; ball.vy = 0;
+    // dribbling it over the line inside the posts is a goal; anywhere else the ball stays in play
+    if (ball.y>GOAL_TOP && ball.y<GOAL_BOT){
+      if (ball.x < FIELD.x-2){ goal(1); return; }
+      if (ball.x > FIELD.x+FIELD.w+2){ goal(0); return; }
+    } else clampField(ball);
   } else {
     ball.x += ball.vx; ball.y += ball.vy;
     ball.vx *= 0.985; ball.vy *= 0.985;
@@ -565,6 +574,7 @@ function update(dt){
     if (d < a.r+b.r && d>0){
       const push=(a.r+b.r-d)/2, nx=(b.x-a.x)/d, ny=(b.y-a.y)/d;
       a.x-=nx*push; a.y-=ny*push; b.x+=nx*push; b.y+=ny*push;
+      clampField(a); clampField(b);
     }
   }
 
@@ -586,7 +596,8 @@ function goal(scorerTeam){
 }
 
 function endMatch(){
-  state='end'; whistle();
+  state='end'; whistle(); releaseKeys();
+  document.getElementById('clock').textContent='0:00';
   const es = document.getElementById('endscreen');
   const title = document.getElementById('endtitle'), sub = document.getElementById('endsub');
   if (scoreYou>scoreCpu){ title.textContent='🏆 VICTORY!'; title.style.color='#7CFC00';
@@ -696,6 +707,7 @@ document.querySelectorAll('.diffbtn[data-d]').forEach(b=>{
     resetPositions(0);
     document.getElementById('menu').classList.add('hidden');
     document.getElementById('endscreen').classList.add('hidden');
+    b.blur(); // otherwise Space would press the hidden button again
     state='kickoff'; pauseTimer=1.5;
     whistle();
     comment('Match underway on '+diff.name+' difficulty!');

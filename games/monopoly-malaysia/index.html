@@ -297,10 +297,28 @@ document.addEventListener('DOMContentLoaded', () => {
         { text: "前进到“起点”。", action: "move", position: 0 },
     ];
 
+    // 每个选区属于哪个州：决定色条颜色
+    const STATES = {
+        "selangor": { color: "#ef4444", ids: [1, 9, 15, 26, 35, 45] }, "kedah": { color: "#065f46", ids: [2, 34] },
+        "sabah": { color: "#7c2d12", ids: [3, 22, 29, 46] }, "johor": { color: "#1e40af", ids: [5, 17, 31, 40] },
+        "putrajaya": { color: "#4338ca", ids: [6] }, "penang": { color: "#f97316", ids: [7, 25] },
+        "perak": { color: "#facc15", ids: [10, 20, 33] }, "negeri sembilan": { color: "#ca8a04", ids: [11] },
+        "pahang": { color: "#16a34a", ids: [13, 37] }, "sarawak": { color: "#991b1b", ids: [14, 28, 41] },
+        "kuala lumpur": { color: "#be185d", ids: [18] }, "kelantan": { color: "#0891b2", ids: [19, 38] },
+        "terengganu": { color: "#0369a1", ids: [23] }, "labuan": { color: "#047857", ids: [30] },
+        "singapura": { color: "#4a044e", ids: [42] }, "melaka": { color: "#e11d48", ids: [43] }, "perlis": { color: "#06b6d4", ids: [47] },
+    };
+    const START_BONUS = 2000, BAIL = 1000, JAIL_POS = 12;
+    const LAST_ROUND = 40; // 之后举行大选：很少有人真的破产，没有期限就打不完
+    const VOTE_NAMES = { malay: '巫裔', chinese: '华裔', indian: '印裔', east_malaysian: '东马' };
+
     // --- 游戏状态 ---
     let players = [];
     let currentPlayerIndex = 0;
-    let turnInProgress = false;
+    let turnInProgress = true;
+    let gameEnded = false;
+    let doublesInRow = 0;
+    let round = 1;
 
     // --- DOM 元素 ---
     const boardElement = document.getElementById('board');
@@ -319,7 +337,18 @@ document.addEventListener('DOMContentLoaded', () => {
         setupBoard();
         setupPlayers(2);
         updateAllUI();
-        logMessage("游戏开始！玩家1的回合。");
+        const begin = ai => {
+            hideModal();
+            players[1].isAI = ai;
+            if (ai) players[1].name = '电脑联盟';
+            updateAllUI();
+            logMessage(`游戏开始！轮到 ${players[0].name}。`);
+            readyForTurn();
+        };
+        showModal('选择对手', `两个联盟争夺全国选区，${LAST_ROUND} 回合后举行大选，选区多的一方获胜；中途让对方破产则直接胜出。`, [
+            { text: '双人轮流', className: 'bg-blue-500', callback: () => begin(false) },
+            { text: '对战电脑', className: 'bg-green-500', callback: () => begin(true) },
+        ]);
     }
 
     function setupBoard() {
@@ -331,20 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
             space.innerHTML = `<div class="name">${spaceData.name.replace(/\s*(\(.*\))$/, ' <span class="en">$1</span>')}</div>`;
 
             if (spaceData.type === 'property') {
-                const colors = {
-                    "johor": "#1e40af", "kedah": "#065f46", "sabah": "#7c2d12", "selangor": "#ef4444",
-                    "penang": "#f97316", "perak": "#facc15", "pahang": "#16a34a", "kelantan": "#0891b2",
-                    "sarawak": "#991b1b", "negeri sembilan": "#ca8a04", "kuala lumpur": "#be185d",
-                    "putrajaya": "#4338ca", "labuan": "#047857", "melaka": "#e11d48", "perlis": "#06b6d4",
-                    "singapura": "#4a044e", "terengganu": "#0369a1"
-                };
-                let color = "#6b7280"; // default gray
-                for (const key in colors) {
-                    if (spaceData.name.toLowerCase().includes(key)) {
-                        color = colors[key];
-                        break;
-                    }
-                }
+                const color = Object.values(STATES).find(st => st.ids.includes(i)).color;
                 space.innerHTML = `<div class="color-bar" style="background-color: ${color};"></div>` + space.innerHTML;
             }
             if (i === 12) { space.innerHTML += `<div class="jail-box">探监</div>`; }
@@ -364,6 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 votes: { malay: 50000, chinese: 50000, indian: 10000, east_malaysian: 10000, wild: 5000 },
                 position: 0,
                 properties: [],
+                isAI: false,
                 inJail: false,
                 jailTurns: 0,
                 getOutOfJailCards: 0,
@@ -389,12 +406,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updatePlayerInfo() {
-        playerInfoElement.innerHTML = '';
+        playerInfoElement.innerHTML = `<div class="col-span-2 text-xs font-bold text-center">第 ${round} / ${LAST_ROUND} 回合</div>`;
         players.forEach(player => {
             const playerDiv = document.createElement('div');
             playerDiv.className = `p-2 rounded-lg border-2 ${player.id === currentPlayerIndex ? 'border-red-500 shadow-lg' : 'border-gray-400'} bg-white/80 text-xs`;
             playerDiv.innerHTML = `
-                <div class="font-bold text-base ${player.color.replace('bg','text').replace('-600','')}">${player.name} (${player.token})</div>
+                <div class="font-bold text-base ${player.color.replace('bg','text')}">${player.name} (${player.token})</div>
                 <div class="font-semibold text-gray-800">现金: $${k_formatter(player.cash)}</div>
                 <div class="grid grid-cols-3 gap-x-1">
                     <span>M: ${k_formatter(player.votes.malay)}</span>
@@ -403,6 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span>EM: ${k_formatter(player.votes.east_malaysian)}</span>
                     <span>W: ${k_formatter(player.votes.wild)}</span>
                 </div>
+                <div>选区: ${player.properties.length}${player.getOutOfJailCards ? ` · 免控状: ${player.getOutOfJailCards}` : ''}</div>
                 ${player.inJail ? '<div class="text-red-600 font-bold">在监狱中</div>' : ''}
             `;
             playerInfoElement.appendChild(playerDiv);
@@ -433,58 +451,79 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', updatePlayerTokens);
 
     function logMessage(message) {
-        messageLogElement.innerHTML = message + '<br>' + messageLogElement.innerHTML;
+        const line = document.createElement('div');
+        line.textContent = message;
+        messageLogElement.prepend(line);
+        while (messageLogElement.childElementCount > 60) messageLogElement.lastElementChild.remove();
     }
 
     // --- 游戏流程函数 ---
     rollDiceBtn.addEventListener('click', handleTurn);
 
-    async function handleTurn() {
-        if (turnInProgress) return;
-        turnInProgress = true;
-        rollDiceBtn.disabled = true;
-        rollDiceBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
 
-        const currentPlayer = players[currentPlayerIndex];
-        if (currentPlayer.inJail) {
-            await handleJailTurn(currentPlayer);
-            return;
-        }
+    // 轮到当前玩家：真人等按钮，电脑自动掷骰
+    function readyForTurn() {
+        const player = players[currentPlayerIndex];
+        turnInProgress = false;
+        rollDiceBtn.disabled = player.isAI;
+        rollDiceBtn.classList.toggle('opacity-50', player.isAI);
+        rollDiceBtn.classList.toggle('cursor-not-allowed', player.isAI);
+        if (player.isAI) setTimeout(handleTurn, 700);
+    }
 
+    function rollDice(player) {
         const d1 = Math.floor(Math.random() * 6) + 1;
         const d2 = Math.floor(Math.random() * 6) + 1;
         die1Element.textContent = d1;
         die2Element.textContent = d2;
-        logMessage(`${currentPlayer.name} 掷出了 ${d1} 和 ${d2}。`);
+        logMessage(`${player.name} 掷出了 ${d1} 和 ${d2}。`);
+        return [d1, d2];
+    }
 
-        await movePlayer(currentPlayer, d1 + d2);
-        
-        if (d1 !== d2 || currentPlayer.inJail) { // If player went to jail, turn ends
+    async function handleTurn() {
+        if (turnInProgress || gameEnded) return;
+        turnInProgress = true;
+        rollDiceBtn.disabled = true;
+        rollDiceBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+        const player = players[currentPlayerIndex];
+        if (player.inJail) {
+            await handleJailTurn(player);
+            return;
+        }
+
+        const [d1, d2] = rollDice(player);
+        doublesInRow = d1 === d2 ? doublesInRow + 1 : 0;
+        if (doublesInRow === 3) {
+            logMessage(`${player.name} 连续三次双骰，涉嫌作弊！`);
+            goToJail(player);
+            endTurn();
+            return;
+        }
+        await movePlayer(player, d1 + d2);
+
+        if (d1 !== d2 || player.inJail || players.some(p => p.cash < 0)) {
             endTurn();
         } else {
-            logMessage(`${currentPlayer.name} 掷出了双骰！可以再掷一次。`);
-            turnInProgress = false;
-            rollDiceBtn.disabled = false;
-            rollDiceBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            logMessage(`${player.name} 掷出了双骰！可以再掷一次。`);
+            readyForTurn();
         }
     }
 
+    // steps 可以是负数（后退）；只有前进经过起点才有奖金
     async function movePlayer(player, steps) {
-        const oldPosition = player.position;
-        player.position = (player.position + steps) % 48;
-        
-        for (let i = 1; i <= steps; i++) {
-            const pos = (oldPosition + i) % 48;
-            const tokenElement = document.getElementById(`player-${player.id}-token`);
-            placeToken(tokenElement, player.id, pos);
-            await new Promise(res => setTimeout(res, 80));
+        const oldPosition = player.position, dir = Math.sign(steps);
+        const tokenElement = document.getElementById(`player-${player.id}-token`);
+        player.position = (oldPosition + steps + 48) % 48;
+        for (let i = 1; i <= Math.abs(steps); i++) {
+            placeToken(tokenElement, player.id, (oldPosition + i * dir + 48) % 48);
+            await sleep(Math.abs(steps) > 12 ? 40 : 80);
         }
-
-        if (player.position < oldPosition) {
-            logMessage(`${player.name} 经过起点，获得 $2000 现金。`);
-            player.cash += 2000;
+        if (steps > 0 && player.position < oldPosition) {
+            logMessage(`${player.name} 经过起点，获得 $${START_BONUS} 现金。`);
+            player.cash += START_BONUS;
         }
-        
         updatePlayerInfo();
         await handleSpaceAction(player, player.position);
     }
@@ -524,11 +563,23 @@ document.addEventListener('DOMContentLoaded', () => {
         updateAllUI();
     }
     
-    function canAfford(player, cost) {
-        return player.votes.malay >= cost.malay &&
-               player.votes.chinese >= cost.chinese &&
-               player.votes.indian >= cost.indian &&
-               player.votes.east_malaysian >= cost.east_malaysian;
+    // 混合选票（W）可以补任何一种选票的不足
+    function wildNeeded(player, cost) {
+        return Object.keys(cost).reduce((sum, k) => sum + Math.max(0, cost[k] - player.votes[k]), 0);
+    }
+    function payVotes(player, cost) {
+        player.votes.wild -= wildNeeded(player, cost);
+        for (const k in cost) player.votes[k] = Math.max(0, player.votes[k] - cost[k]);
+    }
+
+    // 弹窗选择：真人点按钮，电脑稍等一下自动选 aiChoice
+    async function ask(player, title, body, options, aiChoice = 0) {
+        const chosen = await new Promise(resolve => {
+            showModal(title, body, options.map((o, i) => ({ ...o, disabled: player.isAI, callback: () => resolve(i) })));
+            if (player.isAI) setTimeout(() => resolve(aiChoice), 1100);
+        });
+        hideModal();
+        return options[chosen].value;
     }
 
     async function handleProperty(player, position) {
@@ -536,43 +587,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const owner = players.find(p => p.properties.includes(position));
 
         if (!owner) {
-            await new Promise(resolve => {
-                const cost = space.cost;
-                const canBuy = canAfford(player, cost);
-                let actions = [{ text: '放弃', className: 'bg-gray-400', callback: () => { hideModal(); resolve(); }}];
-                if (canBuy) {
-                    actions.unshift({ text: `拿下选区`, className: 'bg-green-500', callback: () => {
-                        player.votes.malay -= cost.malay;
-                        player.votes.chinese -= cost.chinese;
-                        player.votes.indian -= cost.indian;
-                        player.votes.east_malaysian -= cost.east_malaysian;
-                        player.properties.push(position);
-                        logMessage(`${player.name} 成功拿下 ${space.name} 选区！`);
-                        const spaceEl = document.querySelector(`.space[data-id="${position}"]`);
-                        const ownerIndicator = document.createElement('div');
-                        ownerIndicator.className = `owner-indicator ${player.color}`;
-                        spaceEl.appendChild(ownerIndicator);
-                        hideModal();
-                        resolve();
-                    }});
-                }
-
-                showModal(
-                    `攻占选区？`,
-                    `<div class="text-center">
-                        <div class="font-bold text-xl mb-2">${space.name}</div>
-                        <div>所需选票:</div>
-                        <div class="text-sm grid grid-cols-2 text-left w-2/3 mx-auto">
-                            <span>巫裔: ${cost.malay}</span> <span class="${player.votes.malay < cost.malay ? 'text-red-500' : 'text-green-600'}">(你有 ${player.votes.malay})</span>
-                            <span>华裔: ${cost.chinese}</span> <span class="${player.votes.chinese < cost.chinese ? 'text-red-500' : 'text-green-600'}">(你有 ${player.votes.chinese})</span>
-                            <span>印裔: ${cost.indian}</span> <span class="${player.votes.indian < cost.indian ? 'text-red-500' : 'text-green-600'}">(你有 ${player.votes.indian})</span>
-                            <span>东马: ${cost.east_malaysian}</span> <span class="${player.votes.east_malaysian < cost.east_malaysian ? 'text-red-500' : 'text-green-600'}">(你有 ${player.votes.east_malaysian})</span>
-                        </div>
-                        ${!canBuy ? '<p class="text-red-500 mt-2 font-bold">选票不足！</p>' : ''}
-                    </div>`,
-                    actions
-                );
-            });
+            const cost = space.cost, wild = wildNeeded(player, cost), canBuy = wild <= player.votes.wild;
+            const options = [{ text: '放弃', className: 'bg-gray-500', value: false }];
+            if (canBuy) options.unshift({ text: '拿下选区', className: 'bg-green-500', value: true });
+            const buy = await ask(player, '攻占选区？',
+                `<div class="text-center">
+                    <div class="font-bold text-xl mb-2">${space.name}</div>
+                    <div>过路费 $${space.rent} · 所需选票:</div>
+                    <div class="text-sm grid grid-cols-2 text-left w-2/3 mx-auto">
+                        ${Object.keys(cost).map(k => `<span>${VOTE_NAMES[k]}: ${cost[k]}</span> <span class="${player.votes[k] < cost[k] ? 'text-red-500' : 'text-green-600'}">(你有 ${player.votes[k]})</span>`).join('')}
+                        <span>混合票</span> <span>(你有 ${player.votes.wild})</span>
+                    </div>
+                    ${!canBuy ? '<p class="text-red-500 mt-2 font-bold">选票不足！</p>' : wild ? `<p class="mt-2 font-bold">用 ${wild} 混合票补足缺口</p>` : ''}
+                </div>`, options);
+            if (buy) {
+                payVotes(player, cost);
+                player.properties.push(position);
+                logMessage(`${player.name} 成功拿下 ${space.name} 选区！`);
+                const ownerIndicator = document.createElement('div');
+                ownerIndicator.className = `owner-indicator ${player.color}`;
+                document.querySelector(`.space[data-id="${position}"]`).appendChild(ownerIndicator);
+            }
         } else if (owner.id !== player.id) {
             const rent = space.rent;
             logMessage(`${player.name} 进入 ${owner.name} 的地盘, 需支付 $${rent} 租金。`);
@@ -585,78 +620,79 @@ document.addEventListener('DOMContentLoaded', () => {
         const cardDeck = type === 'chance' ? chanceCards : fateCards;
         const card = cardDeck[Math.floor(Math.random() * cardDeck.length)];
 
-        await new Promise(resolve => {
-            showModal(
-                type === 'chance' ? '机会卡' : '命运卡',
-                `<p class="text-lg text-center">${card.text}</p>`,
-                [{ text: '好的', className: 'bg-blue-500', callback: async () => {
-                    hideModal();
-                    logMessage(`${player.name} 抽到卡片: ${card.text}`);
-                    switch (card.action) {
-                        case 'get-cash': player.cash += card.amount; break;
-                        case 'pay-cash': player.cash -= card.amount; break;
-                        case 'get-votes':
-                            for(const key in card.payload) player.votes[key] += card.payload[key];
-                            break;
-                        case 'move': 
-                            const oldPos = player.position;
-                            player.position = card.position;
-                            if (player.position < oldPos) {
-                                logMessage(`${player.name} 经过起点，获得 $2000 现金。`);
-                                player.cash += 2000;
-                            }
-                            await movePlayer(player, 0); // Redraw and trigger action
-                            break;
-                        case 'get-out-of-jail': player.getOutOfJailCards++; break;
-                        case 'go-to-jail': await goToJail(player); break;
-                        case 'move-relative': await movePlayer(player, card.amount); break;
-                        case 'collect-from-all':
-                            players.forEach(p => {
-                                if (p.id !== player.id) p.cash -= card.amount;
-                            });
-                            player.cash += card.amount * (players.length - 1);
-                            break;
-                    }
-                    updateAllUI();
-                    resolve();
-                }}]
-            );
-        });
+        await ask(player, type === 'chance' ? '机会卡' : '命运卡', `<p class="text-lg text-center">${card.text}</p>`,
+            [{ text: '好的', className: 'bg-blue-500' }]);
+        logMessage(`${player.name} 抽到卡片: ${card.text}`);
+        switch (card.action) {
+            case 'get-cash': player.cash += card.amount; break;
+            case 'pay-cash': player.cash -= card.amount; break;
+            case 'get-votes':
+                for (const key in card.payload) player.votes[key] += card.payload[key];
+                break;
+            case 'move': await movePlayer(player, (card.position - player.position + 48) % 48); break;
+            case 'move-relative': await movePlayer(player, card.amount); break;
+            case 'get-out-of-jail': player.getOutOfJailCards++; break;
+            case 'go-to-jail': goToJail(player); break;
+            case 'collect-from-all':
+                players.forEach(p => {
+                    if (p.id !== player.id) p.cash -= card.amount;
+                });
+                player.cash += card.amount * (players.length - 1);
+                break;
+        }
+        updateAllUI();
     }
 
-    async function goToJail(player) {
+    function goToJail(player) {
         logMessage(`${player.name} 被送进监狱！`);
-        player.position = 12;
+        player.position = JAIL_POS;
         player.inJail = true;
         player.jailTurns = 0;
         updateAllUI();
     }
     
+    // 坐牢：用免控状、交保释金，或掷双骰出狱；第三次没掷到双骰就必须交保释金
     async function handleJailTurn(player) {
-        // This function would contain the logic for paying, using a card, or rolling doubles to get out.
-        // For simplicity, we'll just end the turn. The full logic can be a future enhancement.
-         logMessage(`${player.name} 在监狱里，本回合无法行动。`);
-         endTurn();
+        const options = [{ text: '掷双骰出狱', className: 'bg-red-500', value: 'roll' }];
+        if (player.cash >= BAIL) options.unshift({ text: `保释 $${BAIL}`, className: 'bg-blue-500', value: 'bail' });
+        if (player.getOutOfJailCards > 0) options.unshift({ text: '用免控状', className: 'bg-green-500', value: 'card' });
+        const poor = options[0].value === 'bail' && player.cash < BAIL * 4;
+        const choice = await ask(player, '在监狱里',
+            `<p class="text-center">这是第 ${player.jailTurns + 1} 回合。掷到双骰可以免费出狱；第 3 回合还没掷到，就要交 $${BAIL} 保释金。</p>`,
+            options, poor ? options.length - 1 : 0);
+
+        const [d1, d2] = rollDice(player);
+        player.jailTurns++;
+        if (choice === 'card') { player.getOutOfJailCards--; logMessage(`${player.name} 出示免控状，出狱！`); }
+        else if (choice === 'bail') { player.cash -= BAIL; logMessage(`${player.name} 交了 $${BAIL} 保释金，出狱！`); }
+        else if (d1 === d2) logMessage(`${player.name} 掷出双骰，出狱！`);
+        else if (player.jailTurns >= 3) { player.cash -= BAIL; logMessage(`${player.name} 第三次没掷到双骰，交 $${BAIL} 保释金出狱。`); }
+        else { logMessage(`${player.name} 没掷到双骰，继续坐牢。`); endTurn(); return; }
+
+        player.inJail = false;
+        player.jailTurns = 0;
+        if (player.cash >= 0) await movePlayer(player, d1 + d2);
+        endTurn();
     }
 
     function endTurn() {
+        updateAllUI();
+        doublesInRow = 0;
         const activePlayers = players.filter(p => p.cash >= 0);
-        if (activePlayers.length <= 1) {
-            showModal("游戏结束！", `${activePlayers[0].name} 赢得大选！`, [{text: "再来一局", className: 'bg-green-500', callback: () => { location.reload(); }}]);
+        const lastTurn = round === LAST_ROUND && currentPlayerIndex === players.length - 1;
+        if (activePlayers.length <= 1 || lastTurn) {
+            gameEnded = true;
+            // 破产的一方不能当选；选区一样多就比现金
+            const strength = p => (p.cash < 0 ? -1 : p.properties.length);
+            const winner = players.reduce((a, b) => (strength(b) - strength(a) || b.cash - a.cash) > 0 ? b : a);
+            showModal("游戏结束！", `${winner.name} 赢得大选！共拿下 ${winner.properties.length} 个选区。`, [{text: "再来一局", className: 'bg-green-500', callback: () => { location.reload(); }}]);
             return;
         }
-
         currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
-        while(players[currentPlayerIndex].cash < 0) {
-            logMessage(`${players[currentPlayerIndex].name} 已破产，跳过回合。`);
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
-        }
-
+        if (currentPlayerIndex === 0) round++;
         logMessage(`轮到 ${players[currentPlayerIndex].name}。`);
-        turnInProgress = false;
-        rollDiceBtn.disabled = false;
-        rollDiceBtn.classList.remove('opacity-50', 'cursor-not-allowed');
         updateAllUI();
+        readyForTurn();
     }
 
     function showModal(title, body, actions = []) {
@@ -668,6 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
             button.textContent = action.text;
             button.className = `px-4 py-2 rounded text-white font-semibold ${action.className}`;
             button.onclick = action.callback;
+            button.disabled = !!action.disabled;
+            if (action.disabled) button.classList.add('opacity-50');
             modalActionsElement.appendChild(button);
         });
         modalElement.classList.remove('hidden');
