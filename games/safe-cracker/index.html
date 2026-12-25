@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>保险箱 — 用耳朵开锁</title>
+<link rel="stylesheet" href="../../css/toy.css">
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+:root { --bg: #3b3430; --ink: #ece4d3; --dim: #b3a691; --panel: #29231f; --line: #4a4038; --accent: #d9a441; --on-accent: #241803; }
+.stage { flex-direction: column; gap: 16px; background: linear-gradient(#564b43 0 74%, #2d2622 74% 74.6%, #40362f 74.6%); container-type: size; }
+.safe { position: relative; width: min(96cqw, calc(100cqh - 90px), 640px); aspect-ratio: 1; perspective: 1500px; flex: none; }
+.safe svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#door { transform-origin: 9% 50%; transition: transform 1.5s cubic-bezier(.5, .05, .25, 1); transform-style: preserve-3d; touch-action: none; }
+.open #door { transform: rotateY(-108deg); pointer-events: none; }
+#backside { visibility: hidden; transition: visibility 0s .62s; } .open #backside { visibility: visible; }
+.jam #door { animation: jam .3s; } @keyframes jam { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+#dial { cursor: grab; outline-offset: 6px; } #dial.held { cursor: grabbing; }
+#wheel { cursor: pointer; } #spokes { transform-box: view-box; transform-origin: 300px 478px; transition: transform .55s; } .open #spokes { transform: rotate(130deg); } .jam #spokes { transform: rotate(14deg); transition-duration: .1s; }
+.loot { position: absolute; left: 20%; right: 20%; top: 24%; bottom: 23%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; transition: opacity .5s .6s; }
+.open .loot { opacity: 1; } .loot b { font-size: min(19cqw, 15cqh, 110px); line-height: 1.15; } .loot strong { font-size: 19px; } .loot span { color: #d8cbb2; font-size: 14.5px; line-height: 1.5; max-width: 20em; }
+.scope { width: min(96cqw, 640px); height: 62px; background: #10201a; border-radius: 8px; border: 1px solid #1f3b30; display: block; flex: none; }
+.lamps { display: flex; gap: 9px; margin-top: 14px; } .lamps i { flex: 1; font-style: normal; text-align: center; padding: 7px 0; border-radius: 8px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 20px; line-height: 1.3; }
+.lamps i small { display: block; font-size: 12px; color: var(--dim); } .lamps i.now { border-color: var(--accent); } .lamps i.ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .lamps i.ok small { color: inherit; }
+.shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; } .shelf span { aspect-ratio: 1; display: grid; place-items: center; font-size: 23px; border: 1px solid var(--line); border-radius: 8px; color: var(--dim); }
+#msg { min-height: 3.2em; }
+</style>
+</head>
+<body>
+<a class="back" href="../../index.html">← Game Station</a>
+<main class="toy">
+  <section class="stage">
+    <div class="safe" id="safe">
+      <svg viewBox="0 0 600 600" aria-hidden="true">
+        <defs>
+          <linearGradient id="steel" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#4d7364"/><stop offset=".5" stop-color="#33544a"/><stop offset="1" stop-color="#1f382f"/></linearGradient>
+          <linearGradient id="brass" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fbe3a0"/><stop offset=".45" stop-color="#c8963a"/><stop offset="1" stop-color="#77511a"/></linearGradient>
+          <radialGradient id="chrome" cx=".4" cy=".35"><stop offset="0" stop-color="#fdfcf8"/><stop offset=".6" stop-color="#b9b6ae"/><stop offset="1" stop-color="#6d6a63"/></radialGradient>
+          <linearGradient id="in" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#14100d"/><stop offset="1" stop-color="#3b2c20"/></linearGradient>
+        </defs>
+        <ellipse cx="300" cy="590" rx="290" ry="14" fill="#000" opacity=".35"/>
+        <rect x="60" y="566" width="66" height="24" rx="5" fill="#15231e"/><rect x="474" y="566" width="66" height="24" rx="5" fill="#15231e"/>
+        <rect x="14" y="10" width="572" height="564" rx="26" fill="url(#steel)"/><rect x="16.500" y="12.500" width="567" height="559" rx="24" fill="none" stroke="#83a697" stroke-opacity=".5" stroke-width="3"/>
+        <rect x="52" y="48" width="496" height="488" rx="12" fill="url(#in)"/><path d="M52 60l52 44v376l-52 44zM548 60l-52 44v376l52 44z" fill="#000" opacity=".35"/><path d="M104 470h392l52 54H52z" fill="#7a2620"/><path d="M104 104h392v366H104z" fill="#261b13"/>
+      </svg>
+      <div class="loot" id="loot" aria-live="polite"></div>
+      <svg id="door" viewBox="0 0 600 600">
+        <rect x="46" y="42" width="508" height="500" rx="14" fill="#12211c"/><rect x="50" y="46" width="500" height="492" rx="12" fill="url(#steel)"/>
+        <rect x="76" y="72" width="448" height="440" rx="8" fill="none" stroke="#d6a94c" stroke-width="2.500" opacity=".85"/><rect x="83" y="79" width="434" height="426" rx="5" fill="none" stroke="#d6a94c" stroke-width="1" opacity=".7"/>
+        <g fill="#22342d" stroke="#6e9383" stroke-width="2"><rect x="34" y="112" width="26" height="72" rx="6"/><rect x="34" y="400" width="26" height="72" rx="6"/></g>
+        <g id="rivets" fill="url(#brass)"></g>
+        <circle cx="300" cy="262" r="152" fill="#0c1814" opacity=".55"/><circle cx="300" cy="258" r="149" fill="url(#brass)"/><circle cx="300" cy="258" r="139" fill="#0d1512"/>
+        <g id="dial" tabindex="0" role="slider" aria-label="密码转盘" aria-valuemin="0" aria-valuemax="99" aria-valuenow="0">
+          <circle cx="300" cy="258" r="136" fill="#16211d"/><g id="marks"></g><circle cx="300" cy="258" r="76" fill="#0b120f"/><g id="grip"></g><circle cx="300" cy="258" r="50" fill="url(#chrome)"/><path d="M300 214v20" stroke="#8c2f1f" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <path d="M288 100h24l-12 23z" fill="#e2432b" stroke="#5d1206" stroke-width="1.500"/>
+        <g id="wheel" tabindex="0" role="button" aria-label="拉开把手"><circle cx="300" cy="478" r="62" fill="transparent"/><g id="spokes"><g stroke="#565349" stroke-width="15" stroke-linecap="round"><path d="M300 478v-37M300 478l-34 20M300 478l34 20"/></g><g stroke="#e8e5dc" stroke-width="9" stroke-linecap="round"><path d="M300 477v-37M300 477l-34 20M300 477l34 20"/></g><circle cx="300" cy="478" r="15" fill="url(#chrome)"/></g></g>
+        <g id="backside"><rect x="46" y="42" width="508" height="500" rx="14" fill="#1d2f29"/><rect x="74" y="70" width="452" height="444" rx="8" fill="#2b443b" stroke="#122019" stroke-width="3"/><g fill="#8f8c84" stroke="#4d4b46" stroke-width="2"><rect x="470" y="130" width="88" height="26" rx="5"/><rect x="470" y="280" width="88" height="26" rx="5"/><rect x="470" y="430" width="88" height="26" rx="5"/></g><circle cx="300" cy="262" r="84" fill="#1d2f29"/><circle cx="300" cy="258" r="78" fill="url(#brass)"/><circle cx="300" cy="258" r="52" fill="none" stroke="#77511a" stroke-width="3"/><circle cx="300" cy="258" r="13" fill="#4d4b46"/><path d="M378 258h92M470 143v300" stroke="#8f8c84" stroke-width="11"/></g>
+      </svg>
+    </div>
+    <canvas class="scope" id="scope" role="img" aria-label="听诊器波形"></canvas>
+  </section>
+  <aside class="panel">
+    <div class="head"><h1>保险箱</h1><button class="btn" id="mute" type="button"></button></div>
+    <div class="lamps" id="lamps"></div>
+    <p id="msg" aria-live="polite"></p>
+    <div class="row" style="margin-top:12px"><button class="btn main" id="pull" type="button" style="flex:1">拉把手</button><button class="btn" id="new" type="button">换一个箱子</button></div>
+    <h2>难度</h2><div id="lvl"></div><p class="dim" id="best"></p>
+    <h2>怎么开</h2>
+    <p class="dim" style="margin:0">按提示的方向慢慢转。经过正确的数字时，会有一声更沉的「咔」，听诊器也会跳一下。停在那里，再往反方向转，这一位就锁住了。最后一位找到后，直接拉把手。</p>
+    <p class="dim">可以拖转盘、滚滚轮，或按 ← → 一格一格走。没开声音也能看波形开锁。</p>
+    <h2>战利品 <span id="got"></span></h2><div class="shelf" id="shelf"></div>
+  </aside>
+</main>
+<script src="../../js/toy.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), KEY = 'gs-safe';
+const LOOT = [
+  ['🪙', '一枚旧硬币', '1957 年的一仙。箱子比它贵多了。'], ['🦆', '橡皮鸭', '它一直在黑暗里等人。'], ['📜', '藏宝图', '画的就是这个保险箱。'], ['💎', '蓝钻石', '标签还在：玻璃，RM 12.90。'],
+  ['🍜', '一包快熟面', '应急用。看来主人很懂。'], ['🔑', '备用钥匙', '这个保险箱的。'], ['🧸', '小熊', '背后绣着名字，已经看不清了。'], ['🧱', '一块金砖', '沉甸甸的，是真的。'],
+  ['💌', '没寄出的信', '只写了「见字如面」四个字。'], ['🗝️', '更小的保险箱钥匙', '那个保险箱在哪里呢？'], ['🥚', '一颗蛋', '还是温的。'], ['🎂', '生日蛋糕', '蜡烛自己亮了。祝你生日快乐。']
+];
+const LEVELS = [
+  { id: 'easy', name: '练习', n: 3, near: true, loud: 1, tol: 2, decoy: 0, note: '接近时会提醒你。' },
+  { id: 'mid', name: '标准', n: 3, loud: .8, tol: 1, decoy: 0, note: '三位数，只能靠听。' },
+  { id: 'hard', name: '高手', n: 4, loud: .5, tol: 1, decoy: 3, reset: true, note: '四位数，有假声；停错地方再反转，从头来。' }
+];
+const S = Toy.load(KEY, { lvl: 'easy', got: [], best: {}, opened: 0 });
+const persist = () => Toy.save(KEY, S), mod = (a, n) => ((a % n) + n) % n, gap = (a, b) => { const d = mod(a - b, 100); return Math.min(d, 100 - d); };
+
+/* ---------- 画转盘 ---------- */
+let m = '';
+for (let i = 0; i < 100; i++) { const five = i % 5 === 0, ten = i % 10 === 0; m += `<g transform="rotate(${i * 3.6} 300 258)"><path d="M300 126v${ten ? 17 : five ? 13 : 8}" stroke="#f0e8d6" stroke-width="${five ? 2.4 : 1.3}"/>${ten ? `<text x="300" y="164" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="600" fill="#f0e8d6">${i}</text>` : ''}</g>`; }
+$('marks').innerHTML = m;
+let g = ''; for (let i = 0; i < 40; i++) g += `<path d="M300 186v22" stroke="${i % 2 ? '#d8d5cc' : '#6b6860'}" stroke-width="6" transform="rotate(${i * 9} 300 258)"/>`; $('grip').innerHTML = `<circle cx="300" cy="258" r="70" fill="#9b988f"/>` + g;
+$('rivets').innerHTML = [[100, 96], [500, 96], [100, 488], [500, 488]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7"/>`).join('');
+
+/* ---------- 锁 ----------
+   pos 是转盘读数（不取余）；dir：+1 读数变大，也就是转盘逆时针转；−1 是顺时针。 */
+let L, code, decoys, stage, pos = 0, num = 0, dir = 0, run = 0, found = false, start = 0, open = false, busy = false;
+const need = () => stage % 2 ? 1 : -1, dirName = d => d > 0 ? '逆时针' : '顺时针';
+function fresh() {
+  code = []; while (code.length < L.n) { const v = Math.random() * 100 | 0; if ([...code, mod(num, 100)].every(c => gap(c, v) >= 12)) code.push(v); }
+  decoys = []; while (decoys.length < L.decoy) { const v = Math.random() * 100 | 0; if ([...code, ...decoys].every(c => gap(c, v) >= 6)) decoys.push(v); }
+  stage = 0; dir = 0; run = 0; found = false; start = 0; open = false;
+  $('safe').classList.remove('open'); lamps(); say(`第 1 位：${dirName(-1)}慢慢转，听那一声更沉的「咔」。`);
+}
+const say = t => { $('msg').textContent = t; };
+function lamps() {
+  $('lamps').innerHTML = code.map((c, i) => `<i class="${i < stage || open ? 'ok' : i === stage ? 'now' : ''}">${i < stage || open ? c : '··'}<small>${i % 2 ? '↺ 逆' : '↻ 顺'}</small></i>`).join('');
+  $('pull').disabled = busy;
+}
+function move(to) {
+  if (open || busy) return;
+  pos = to; const n = Math.round(pos);
+  while (num !== n) { const d = n > num ? 1 : -1; if (d !== dir) turned(d); num += d; run++; tick(mod(num, 100)); }
+  draw();
+}
+function turned(d) {   // 换方向：刚才停的地方就是选中的数字
+  const at = mod(num, 100), was = dir; dir = d;
+  if (was === need() && stage < L.n - 1) {
+    if (gap(at, code[stage]) <= L.tol) {
+      stage++; found = false; lamps(); Toy.tone(140, { vol: .4, dur: .16, to: 80 }); Toy.noise({ f: 900, vol: .3, dur: .05 }); Toy.buzz(30); spike(1);
+      say(`锁住了：${code[stage - 1]}。第 ${stage + 1} 位：继续${dirName(need())}转。`);
+    } else if (L.reset && run >= 12 && stage) { stage = 0; found = false; lamps(); Toy.noise({ f: 300, vol: .4, dur: .15 }); say('停错地方了，转片全乱了。从第 1 位重新来：顺时针。'); }
+    else if (found) { say(`过头了。正确的数字还在后面，重新${dirName(need())}转回去找。`); found = false; }
+  }
+  run = 0;
+}
+function tick(n) {
+  if (!start) start = performance.now();
+  const good = dir === need(), hit = good && n === code[stage], fake = good && decoys.includes(n);
+  if (hit) {
+    Toy.tone(170, { vol: .6 * L.loud, dur: .13, to: 95 }); Toy.noise({ f: 1100, q: 1.5, vol: .5 * L.loud, dur: .035 }); Toy.buzz(25); spike(L.loud); found = true;
+    if (L.near) say(stage < L.n - 1 ? `就是这里：${n}。停住，往${dirName(-need())}转。` : `就是这里：${n}。停住，拉把手。`);
+  } else if (fake) { Toy.tone(240, { vol: .2, dur: .06, to: 170 }); Toy.noise({ f: 1700, vol: .22, dur: .02 }); spike(.3); }
+  else {
+    Toy.noise({ f: 3300 + (n % 5 ? 0 : 500), q: 2, vol: n % 10 ? .11 : .17, dur: .01 }); spike(.07 + Math.random() * .05);
+    if (L.near && good && !found && gap(n, code[stage]) === 6 && gap(n + dir * 3, code[stage]) === 3) say('快到了，再慢一点…');
+    if (L.near && !good && run === 8) say(`方向反了，这一位要${dirName(need())}转。`);
+  }
+  const at = $('dial'); at.setAttribute('aria-valuenow', n);
+}
+function pull() {
+  if (busy || open) return; Toy.init();
+  const ok = stage === L.n - 1 && dir === need() && gap(mod(num, 100), code[stage]) <= L.tol;
+  if (!ok) {
+    $('safe').classList.remove('jam'); void $('safe').offsetWidth; $('safe').classList.add('jam'); setTimeout(() => $('safe').classList.remove('jam'), 320);
+    Toy.tone(95, { vol: .5, dur: .12 }); Toy.noise({ f: 480, vol: .4, dur: .07 }); Toy.buzz(40);
+    say(stage < L.n - 1 ? `拉不动。还有 ${L.n - stage} 位没找到，现在找第 ${stage + 1} 位：${dirName(need())}。` : `拉不动。最后一位还没对准：${dirName(need())}转。`); return;
+  }
+  const sec = (performance.now() - start) / 1000; open = true; busy = true; lamps(); draw();
+  [0, .09, .18].forEach((t, i) => { Toy.tone(120 - i * 14, { t, vol: .5, dur: .14 }); Toy.noise({ t, f: 800, vol: .35, dur: .05 }); });
+  Toy.noise({ t: .45, f: 260, q: 6, vol: .22, dur: 1.1, atk: .25, to: 420 }); [523, 659, 784, 1047].forEach((f, i) => Toy.tone(f, { t: 1.3 + i * .11, type: 'triangle', vol: .16, dur: .6 }));
+  const left = LOOT.map((_, i) => i).filter(i => !S.got.includes(i)), pool = left.length ? left : LOOT.map((_, i) => i), k = pool[Math.random() * pool.length | 0], isNew = !S.got.includes(k);
+  if (isNew) S.got.push(k); S.opened++; const old = S.best[L.id], rec = !old || sec < old; if (rec) S.best[L.id] = +sec.toFixed(1); persist();
+  $('loot').innerHTML = `<b>${LOOT[k][0]}</b><strong>${LOOT[k][1]}</strong><span>${LOOT[k][2]}</span>`; $('safe').classList.add('open');
+  say(`开了！用了 ${sec.toFixed(1)} 秒${rec && old ? '，新纪录' : ''}。${isNew ? '战利品放上架子了。' : '这件你已经有了。'}`); shelf();
+  setTimeout(() => { if (!open) return; busy = false; lamps(); $('pull').disabled = true; }, 1600);
+}
+function shelf() { $('shelf').innerHTML = LOOT.map((l, i) => S.got.includes(i) ? `<span title="${l[1]}">${l[0]}</span>` : '<span>?</span>').join(''); $('got').textContent = `${S.got.length} / ${LOOT.length}`; $('best').textContent = L.note + (S.best[L.id] ? ` 最快 ${S.best[L.id]} 秒。` : ''); }
+function draw() { $('dial').setAttribute('transform', `rotate(${(-pos * 3.6).toFixed(2)} 300 258)`); }
+
+/* ---------- 手 ---------- */
+let grab = null;
+const angle = e => { const r = $('safe').getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height * .43, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+$('dial').addEventListener('pointerdown', e => { if (e.button || grab || open) return; e.preventDefault(); Toy.init(); grab = { id: e.pointerId, a: angle(e) }; $('dial').classList.add('held'); $('dial').setPointerCapture(e.pointerId); $('dial').focus({ preventScroll: true }); });
+$('dial').addEventListener('pointermove', e => { if (!grab || e.pointerId !== grab.id) return; const a = angle(e), d = mod(a - grab.a + 180, 360) - 180; grab.a = a; move(pos - d / 3.6); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('dial').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; grab = null; $('dial').classList.remove('held'); move(Math.round(pos)); }));
+let wheel = 0;
+$('safe').addEventListener('wheel', e => { e.preventDefault(); if (grab) return; Toy.init(); wheel += (e.deltaMode ? e.deltaY * 25 : e.deltaY) / 25; const n = Math.trunc(wheel); if (n) { wheel -= n; move(Math.round(pos) + Math.max(-4, Math.min(4, n))); } }, { passive: false });
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || grab) return;
+  const d = { ArrowRight: -1, ArrowUp: -1, ArrowLeft: 1, ArrowDown: 1 }[e.key];
+  if (d) { e.preventDefault(); Toy.init(); move(Math.round(pos) + d); }
+  else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button,a')) { e.preventDefault(); if (!e.repeat) pull(); }
+});
+$('wheel').addEventListener('click', pull); $('pull').onclick = pull;
+$('new').onclick = () => {
+  if (busy) return; Toy.init(); const was = open; if (was) { busy = true; $('safe').classList.remove('open'); Toy.noise({ t: 1.2, f: 300, vol: .5, dur: .12 }); Toy.tone(80, { t: 1.2, vol: .5, dur: .2 }); }
+  setTimeout(() => { busy = false; fresh(); }, was ? 1500 : 0);
+};
+
+/* ---------- 听诊器 ---------- */
+const cv = $('scope'), cx = cv.getContext('2d'); let line = new Float32Array(320), kick = 0, ph = 0, idle = 0, scoping = false, sT = 0;
+function spike(v) { kick = Math.max(kick, v); idle = 0; if (!scoping) { scoping = true; requestAnimationFrame(scope); } }
+function scope(ts) {
+  if (ts - sT >= 15) {
+    sT = ts; ph += 1.9; line.copyWithin(0, 2); line[318] = Math.sin(ph) * kick; line[319] = Math.sin(ph + .95) * kick; kick *= .82; if (kick < .004) kick = 0; idle++;
+    const w = cv.clientWidth * devicePixelRatio | 0, h = cv.clientHeight * devicePixelRatio | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    cx.clearRect(0, 0, w, h); cx.strokeStyle = 'rgba(110,190,150,.16)'; cx.lineWidth = 1; cx.beginPath(); for (let i = 1; i < 16; i++) { cx.moveTo(i * w / 16, 0); cx.lineTo(i * w / 16, h); } cx.stroke();
+    cx.strokeStyle = '#7ff0b4'; cx.lineWidth = 2 * devicePixelRatio; cx.lineJoin = 'round'; cx.beginPath(); line.forEach((v, i) => cx.lineTo(i * w / 319, h / 2 - v * h * .44)); cx.stroke();
+  }
+  if (idle < 170) requestAnimationFrame(scope); else scoping = false;
+}
+
+Toy.muteButton($('mute'));
+Toy.seg($('lvl'), LEVELS, S.lvl, l => { L = l; busy = false; S.lvl = l.id; persist(); fresh(); shelf(); });
+addEventListener('resize', () => spike(.01)); draw(); spike(.01);
+</script>
+</body>
+</html>

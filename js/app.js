@@ -57,6 +57,42 @@ const games = [
     icon: "🔥"
   },
   {
+    id: "wooden-fish",
+    title: "木鱼 Wooden Fish",
+    genre: "Toy",
+    color: "#123431",
+    path: "games/wooden-fish/index.html",
+    playtime: "∞",
+    icon: "🐟"
+  },
+  {
+    id: "turntable",
+    title: "黑胶唱片机 Turntable",
+    genre: "Toy",
+    color: "#c98b4b",
+    path: "games/turntable/index.html",
+    playtime: "∞",
+    icon: "🎶"
+  },
+  {
+    id: "keyboard",
+    title: "机械键盘 Keyboard",
+    genre: "Toy",
+    color: "#d9dde6",
+    path: "games/keyboard/index.html",
+    playtime: "∞",
+    icon: "⌨️"
+  },
+  {
+    id: "safe-cracker",
+    title: "保险箱 Safe Cracker",
+    genre: "Toy",
+    color: "#33544a",
+    path: "games/safe-cracker/index.html",
+    playtime: "∞",
+    icon: "🔐"
+  },
+  {
     id: "blackjack",
     title: "Royal Blackjack",
     genre: "Card Game",

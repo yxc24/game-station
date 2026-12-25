@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>黑胶唱片机 — 放唱针、搓碟</title>
+<link rel="stylesheet" href="../../css/toy.css">
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+:root { --bg: #c98b4b; --ink: #2b1c12; --dim: #6d5a4b; --panel: #f3ebdf; --line: #d5c6b2; --accent: #a63a1e; --on-accent: #fff; }
+.stage { background: var(--bg); transition: background .8s; container-type: size; }
+.deck { position: relative; width: min(100%, calc((100cqh) * 1.28)); max-width: 860px; aspect-ratio: 640 / 500; touch-action: none; }
+.deck svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.deck > div { position: absolute; border-radius: 50%; }
+/* 圆心 (235,240)，盘半径 204，唱片半径 194 */
+.platter { left: 4.84%; top: 7.2%; width: 63.75%; aspect-ratio: 1; background: conic-gradient(#8d8a84, #dcd9d2, #8d8a84, #e6e3dc, #8d8a84, #dcd9d2, #8d8a84); box-shadow: 0 5px 14px rgba(0, 0, 0, .45); }
+.dots { left: 4.84%; top: 7.2%; width: 63.75%; aspect-ratio: 1; border: 5px dotted #4c4a46; }
+.record { left: 6.41%; top: 9.2%; width: 60.6%; aspect-ratio: 1; cursor: grab; background:
+  conic-gradient(from 20deg, transparent 0 8%, rgba(255,255,255,.2) 13%, transparent 19% 48%, transparent 56%, rgba(255,255,255,.16) 63%, transparent 70%),
+  radial-gradient(closest-side, transparent 35.6%, rgba(0,0,0,.5) 36% 36.6%, transparent 37% 47%, rgba(255,255,255,.1) 47.4%, transparent 48% 59%, rgba(255,255,255,.1) 59.4%, transparent 60% 74%, rgba(255,255,255,.1) 74.4%, transparent 75% 87%, rgba(255,255,255,.09) 87.4%, transparent 88% 95%, rgba(0,0,0,.35) 96%, transparent 97.5%, rgba(255,255,255,.22) 99.4%),
+  repeating-radial-gradient(closest-side, rgba(0,0,0,.22) 0 .55%, transparent .8% 1.5%), var(--wax); box-shadow: 0 2px 6px rgba(0, 0, 0, .5); transition: opacity .25s, transform .3s; }
+.record.held { cursor: grabbing; }
+.record.away { opacity: 0; transform: translateY(-14%) scale(1.05); }
+.label { left: 26.1%; top: 34.4%; width: 21.2%; aspect-ratio: 1; pointer-events: none; transition: opacity .25s; }
+.record.away + .label { opacity: 0; }
+#armHead { cursor: grab; } #arm { transition: filter .2s; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .4)); } #arm.up { filter: drop-shadow(0 13px 6px rgba(0, 0, 0, .38)); }
+.crate { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.crate button { display: grid; grid-template-columns: 40px 1fr; gap: 0 9px; align-items: center; text-align: left; padding: 7px; border: 1px solid var(--line); border-radius: 8px; background: transparent; line-height: 1.25; font-size: 14px; }
+.crate button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.crate i { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #111 0 5%, var(--l1) 6% 22%, var(--l2) 23% 36%, var(--wax) 37%); }
+@media (max-height: 520px) and (orientation: landscape) { .crate { grid-template-columns: 1fr; } }
+.crate small { display: block; color: var(--dim); font-size: 12px; }
+</style>
+</head>
+<body>
+<a class="back" href="../../index.html">← Game Station</a>
+<main class="toy">
+  <section class="stage">
+    <div class="deck" id="deck">
+      <svg viewBox="0 0 640 500" aria-hidden="true">
+        <defs>
+          <linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8a5330"/><stop offset="1" stop-color="#5f3419"/></linearGradient>
+          <linearGradient id="metal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset=".5" stop-color="#b9b5ad"/><stop offset="1" stop-color="#77736b"/></linearGradient>
+          <radialGradient id="knob"><stop offset="0" stop-color="#eceae4"/><stop offset=".72" stop-color="#b8b4ab"/><stop offset="1" stop-color="#6f6b63"/></radialGradient>
+          <filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".006 .22" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .16  0 0 0 0 .07  0 0 0 0 .02  0 0 0 1.5 -.55"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+        </defs>
+        <rect x="4" y="14" width="632" height="490" rx="16" fill="rgba(40,18,4,.35)"/>
+        <rect width="640" height="492" rx="14" fill="url(#wood)"/><rect width="640" height="492" rx="14" fill="#000" filter="url(#grain)" opacity=".75"/>
+        <rect x="1.5" y="1.5" width="637" height="489" rx="13" fill="none" stroke="#c88d5c" stroke-opacity=".5" stroke-width="2"/>
+        <circle cx="235" cy="240" r="213" fill="#2c160a" opacity=".55"/>
+        <g font-family="system-ui, sans-serif" font-size="13" fill="#f0d9bd"><text x="540" y="470" text-anchor="middle" font-weight="600" id="speedTxt">33⅓</text></g>
+        <circle cx="540" cy="428" r="22" fill="#2c160a" opacity=".5"/><circle cx="540" cy="426" r="19" fill="url(#knob)"/><g id="speedMark"><rect x="538" y="409" width="4" height="13" rx="2" fill="#a63a1e"/></g>
+        <circle cx="596" cy="428" r="7" id="lamp" fill="#4a1a10"/>
+      </svg>
+      <div class="platter"></div><div class="dots" id="dots"></div>
+      <div class="record" id="record"></div>
+      <div class="label"><svg viewBox="0 0 136 136" id="label" style="position:static;display:block"></svg></div>
+      <svg viewBox="0 0 640 500" id="over" style="pointer-events:none">
+        <circle cx="540" cy="112" r="44" fill="#2c160a" opacity=".5"/><circle cx="540" cy="108" r="40" fill="url(#knob)"/>
+        <g id="arm" style="pointer-events:auto">
+          <rect x="-66" y="-13" width="42" height="26" rx="5" fill="#35322d"/><rect x="-30" y="-5" width="40" height="10" fill="url(#metal)"/>
+          <rect x="0" y="-4.5" width="282" height="9" rx="4.5" fill="url(#metal)"/>
+          <g id="armHead"><rect x="240" y="-30" width="110" height="60" fill="transparent"/><path d="M274-10h42l9 6v8l-9 6h-42z" fill="#2a2723"/><rect x="284" y="-6" width="24" height="3" fill="#a63a1e"/><path d="M322 4l10 11" stroke="#d6d2c8" stroke-width="4" stroke-linecap="round"/></g>
+          <circle r="19" fill="url(#knob)"/><circle r="7" fill="#55514a"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="head"><h1>黑胶唱片机</h1><button class="btn" id="mute" type="button"></button></div>
+    <p class="dim" id="state" aria-live="polite">点「播放」，或者把唱臂拖到唱片上。</p>
+    <div class="row" style="margin-top:12px"><button class="btn main" id="play" type="button" style="flex:1">播放</button><button class="btn" id="speed" type="button">33 转</button></div>
+    <h2>唱片架</h2>
+    <div class="crate" id="crate"></div>
+    <p><label class="btn" style="width:100%;cursor:pointer" tabindex="0" id="ownLab">放自己的歌<input type="file" id="file" accept="audio/*" hidden></label></p>
+    <p class="dim">歌只在你的浏览器里播放，不会上传。</p>
+    <h2>调一调</h2>
+    <label class="slide">音高 <input type="range" id="pitch" min="-12" max="12" step="0.5" value="0"><output id="pitchV">0%</output></label>
+    <label class="slide">旧损 <input type="range" id="wear" min="0" max="100" value="35"><output id="wearV">35%</output></label>
+    <h2>搓碟</h2><p class="dim" style="margin:0">唱针落下后，按住唱片前后拖，声音会跟着手走。空格是播放和停止。</p>
+  </aside>
+</main>
+<script src="../../js/toy.js"></script>
+<script src="records.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CX = 235, CY = 240, PX = 540, PY = 108, ARM = 330;         // 唱片圆心、唱臂支点、臂长（到唱针）
+const R_OUT = 184, R_IN = 76, R_REST = 250;                       // 唱针可走的半径；大于 R_OUT+8 就是在唱片外面
+const D = Math.hypot(CX - PX, CY - PY), BASE = Math.atan2(CY - PY, CX - PX);
+const angOf = r => BASE - Math.acos((ARM * ARM + D * D - r * r) / (2 * ARM * D));    // 唱针在半径 r 时唱臂的角度
+const radOf = a => Math.sqrt(ARM * ARM + D * D - 2 * ARM * D * Math.cos(BASE - a));
+const A_REST = angOf(R_REST), A_IN = angOf(R_IN), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const S = Toy.load('gs-turntable', { rec: 'bus', wear: 35, speed: 33 });
+const persist = () => Toy.save('gs-turntable', S);
+
+let node = null, hiss = null, wearGain = null, boot = null;       // 声音
+let rec = null, dur = 60, pos = 0, sent = null;                   // 当前唱片
+let motor = false, omega = 0, angle = 0;                          // omega：相对正常转速，1 = 33⅓
+let arm = A_REST, armTo = null, needle = false, hold = null, after = null;
+
+/* ---------- 声音 ---------- */
+function audio() {
+  const ctx = Toy.init(); if (!ctx) return Promise.reject(new Error('这个浏览器不支持 Web Audio'));
+  return boot = boot || (async () => {
+    if (!ctx.audioWorklet) throw new Error('浏览器版本太旧，放不了唱片');
+    await ctx.audioWorklet.addModule('platter.js');
+    node = new AudioWorkletNode(ctx, 'platter', { numberOfInputs: 0, outputChannelCount: [2] });
+    node.connect(Toy.out);
+    node.port.onmessage = ({ data }) => { if (needle && !dropping) pos = data.pos; if (data.end && needle && !hold) finish(); };
+    // 底噪和爆豆声：循环播放，只有唱针落下且在转时才听得到
+    const n = ctx.sampleRate * 7.3 | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * .012;
+    for (let k = 0; k < 150; k++) { const at = Math.random() * (n - 200) | 0, a = Math.random() ** 4 * .8 + .05; for (let i = 0; i < 90; i++) d[at + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / 14); }
+    hiss = ctx.createBufferSource(); hiss.buffer = b; hiss.loop = true; wearGain = ctx.createGain(); wearGain.gain.value = 0;
+    hiss.connect(wearGain); wearGain.connect(Toy.out); hiss.start();
+  })().catch(e => { boot = null; throw e; });
+}
+const tell = m => { if (node) node.port.postMessage(m); };
+const pressed = new Map();
+let job = 0, ready = null, dropping = false;
+const say = t => { $('state').textContent = t; };
+
+/* ---------- 换唱片 ---------- */
+function choose(r) {
+  if (rec === r) return;
+  const wasPlaying = motor && (needle || after === 'drop'), first = !rec;
+  lift(); rec = r; pos = 0; const mine = ++job;
+  $('record').classList.add('away');
+  setTimeout(() => { if (mine === job) { dress(r); $('record').classList.remove('away'); } }, first ? 0 : 300);
+  document.querySelectorAll('.crate button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === r.id)));
+  if (!r.file) { S.rec = r.id; persist(); }
+  if (!pressed.has(r)) { for (const k of pressed.keys()) if (pressed.size > 2) pressed.delete(k); pressed.set(r, r.file ? Promise.resolve(r.data) : pressRecord(r)); }
+  ready = pressed.get(r).then(d => { if (mine === job) dur = d.dur; return d; });
+  ready.catch(() => { pressed.delete(r); });
+  if (first) return;
+  if (wasPlaying) { after = null; setTimeout(() => { if (mine === job && motor) sendArm(R_OUT, 'drop'); }, 650); } else { armTo = A_REST; after = null; say(`换上了「${r.name}」。`); }
+}
+function dress(r) {
+  $('record').style.setProperty('--wax', r.wax);
+  document.documentElement.style.setProperty('--bg', r.room);
+  const [a, b] = r.label, esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  $('label').innerHTML = `<circle cx="68" cy="68" r="68" fill="${a}"/><path d="M68 0a68 68 0 0 1 0 136 34 34 0 0 1 0-68 34 34 0 0 0 0-68z" fill="${b}"/><circle cx="68" cy="68" r="62" fill="none" stroke="${b}" stroke-width="1.5"/>
+    <g font-family="system-ui, sans-serif" text-anchor="middle"><rect x="14" y="78" width="108" height="21" rx="3" fill="${a}"/><text x="68" y="93" font-size="${r.name.length > 7 ? 10 : 13}" font-weight="700" fill="${b}">${esc(r.name.slice(0, 11))}</text></g>
+    <circle cx="68" cy="68" r="5" fill="#8f8b83"/><circle cx="66.500" cy="66.500" r="2" fill="#fff"/>`;
+}
+RECORDS.forEach(r => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = r.id;
+  b.style.cssText = `--wax:${r.wax};--l1:${r.label[0]};--l2:${r.label[1]}`;
+  b.innerHTML = `<i></i><span>${r.name}<small>${r.by.split(' · ')[0]}</small></span>`; b.onclick = () => choose(r); $('crate').append(b);
+});
+$('ownLab').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('file').click(); } };
+const copy = buf => Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c).slice());
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  say('正在把歌刻进唱片…');
+  try {
+    const ctx = Toy.init(), buf = await ctx.decodeAudioData(await f.arrayBuffer());
+    if (buf.duration > 900) { say('这首太长了，请选 15 分钟以内的。'); return; }
+    choose({ id: 'own', name: f.name.replace(/\.[^.]+$/, ''), file: true, data: level(copy(buf), buf.sampleRate), wax: '#22262b', label: ['#f2efe8', '#2d4f8f'], room: '#8d99a8' });
+  } catch (err) { say('这个文件打不开，换一个 mp3、m4a 或 wav 试试。'); }
+};
+
+/* ---------- 唱臂 ---------- */
+function lift() { if (!needle) return; needle = false; tell({ down: false }); Toy.noise({ f: 700, vol: .1, dur: .04 }); }
+function sendArm(r, then) { lift(); armTo = angOf(r); after = then; }
+async function drop() {      // 唱针落在当前位置
+  const r = radOf(arm); if (r > R_OUT + 8) { arm = armTo = A_REST; return; }
+  if (needle) return;
+  const p = clamp((R_OUT - r) / (R_OUT - R_IN), 0, .995), mine = job;
+  needle = dropping = true; pos = p;
+  try {
+    const wait = setTimeout(() => say('正在刻唱片，等一两秒…'), 250);
+    const [, d] = await Promise.all([audio(), ready]).finally(() => clearTimeout(wait));
+    if (mine !== job) return;
+    if (sent !== d) { node.port.postMessage({ ch: d.ch.map(c => c.slice()), sr: d.sr }); sent = d; }
+    if (!needle) { dropping = false; return; }
+    tell({ pos: p, down: true }); dropping = false;
+    Toy.tone(75, { vol: .35, dur: .13, to: 45 }); Toy.noise({ f: 900, vol: .16, dur: .05 });
+    say(motor ? `正在播放「${rec.name}」。` : '唱针放好了，点「播放」转起来，或者用手搓。');
+  } catch (e) { needle = dropping = false; motor = false; armTo = A_REST; paint(); say('放不出声音：' + (e.message || e)); }
+}
+function finish() { lift(); motor = false; armTo = A_REST; after = null; paint(); say('放完了。唱臂自己回去了。'); }
+
+/* ---------- 按钮 ---------- */
+function toggle() {
+  Toy.init(); motor = !motor;
+  if (motor) { if (needle) say(`正在播放「${rec.name}」。`); else { say('唱臂过去了…'); audio().catch(() => {}); sendArm(R_OUT, 'drop'); } }
+  else if (after === 'drop') { armTo = A_REST; after = null; say('停了。'); }
+  else say('停了。唱针还在唱片上，再点一次接着放。');
+  Toy.noise({ f: 1800, vol: .14, dur: .03 }); paint();
+}
+function paint() {
+  $('play').textContent = motor ? '停止' : '播放'; $('lamp').setAttribute('fill', motor ? '#ff6a3c' : '#4a1a10');
+  $('speed').textContent = S.speed + ' 转'; $('speedTxt').textContent = S.speed === 33 ? '33⅓' : '45'; $('speedMark').setAttribute('transform', `rotate(${S.speed === 33 ? -32 : 32} 540 426)`);
+}
+$('play').onclick = toggle;
+$('speed').onclick = () => { S.speed = S.speed === 33 ? 45 : 33; persist(); Toy.noise({ f: 2400, vol: .16, dur: .03 }); paint(); };
+let pitch = 0;
+$('pitch').oninput = () => { pitch = +$('pitch').value; $('pitchV').textContent = (pitch > 0 ? '+' : '') + pitch + '%'; };
+$('wear').value = S.wear; const wearTxt = () => { $('wearV').textContent = S.wear + '%'; }; wearTxt();
+$('wear').oninput = () => { S.wear = +$('wear').value; wearTxt(); persist(); };
+Toy.muteButton($('mute'));
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !e.target.closest('button,input')) { e.preventDefault(); toggle(); } });
+
+/* ---------- 手：拖唱臂、搓唱片 ---------- */
+const point = e => { const r = $('deck').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 640, (e.clientY - r.top) / r.height * 500]; };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+$('deck').addEventListener('pointerdown', e => {
+  if (e.button || hold) return;
+  const [x, y] = point(e); Toy.init();
+  if (e.target.closest('#arm')) { lift(); armTo = after = null; hold = { arm: true, id: e.pointerId, off: wrap(arm - Math.atan2(y - PY, x - PX)) }; }
+  else if (Math.hypot(x - CX, y - CY) < 200) { hold = { id: e.pointerId, last: Math.atan2(y - CY, x - CX), t: performance.now(), v: 0, turn: 0 }; $('record').classList.add('held'); }
+  else return;
+  $('deck').setPointerCapture(e.pointerId); e.preventDefault();
+});
+$('deck').addEventListener('pointermove', e => {
+  if (!hold || e.pointerId !== hold.id) return;
+  const [x, y] = point(e);
+  if (hold.arm) { arm = clamp(wrap(Math.atan2(y - PY, x - PX) + hold.off - A_REST), 0, A_IN - A_REST) + A_REST; return; }
+  const a = Math.atan2(y - CY, x - CX), d = wrap(a - hold.last); hold.last = a; hold.turn += d; angle += d;
+});
+const release = e => {
+  if (!hold || e.pointerId !== hold.id) return;
+  const wasArm = hold.arm; hold = null; $('record').classList.remove('held');
+  if (wasArm) { if (radOf(arm) <= R_OUT + 8) drop(); else { armTo = A_REST; say('唱臂放回去了。'); } }
+};
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('deck').addEventListener(n, release));
+
+/* ---------- 转起来 ---------- */
+const TURN = 100 / 3 / 60 * 2 * Math.PI;                         // 33⅓ 转时每秒的弧度
+let prev = performance.now();
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = clamp((ts - prev) / 1000, .001, .1); prev = ts;
+  const target = motor ? (S.speed === 33 ? 1 : 1.35) * (1 + pitch / 100) : 0;
+  if (hold && !hold.arm) { hold.v += (hold.turn / dt / TURN - hold.v) * .6; hold.turn = 0; omega = hold.v; }
+  else { const k = (motor ? 1.6 : .9) * dt; omega += clamp(target - omega, -k * (Math.abs(omega) > 1.6 ? 5 : 1), k * (omega < -.2 ? 5 : 1)); angle += omega * TURN * dt; }
+  tell({ rate: omega });
+  if (wearGain) wearGain.gain.setTargetAtTime(needle && !dropping ? S.wear / 100 * Math.min(1, Math.abs(omega)) : 0, Toy.ctx.currentTime, .04);
+  if (armTo !== null && !(hold && hold.arm)) {
+    const d = armTo - arm, s = dt * .62; if (Math.abs(d) <= s) { arm = armTo; armTo = null; const f = after; after = null; if (f === 'drop' && motor) drop(); } else arm += Math.sign(d) * s;
+  } else if (needle) arm = angOf(R_OUT - pos * (R_OUT - R_IN));
+  const deg = angle * 180 / Math.PI;
+  $('label').style.transform = `rotate(${deg}deg)`; $('dots').style.transform = `rotate(${deg}deg)`;
+  $('arm').setAttribute('transform', `translate(${PX} ${PY}) rotate(${(arm * 180 / Math.PI).toFixed(3)})`);
+  $('arm').classList.toggle('up', !needle && armTo !== null || !!(hold && hold.arm));
+}
+choose(RECORDS.find(r => r.id === S.rec) || RECORDS[0]); paint(); say('点「播放」，或者把唱臂拖到唱片上。');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

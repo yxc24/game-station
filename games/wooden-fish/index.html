@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>木鱼 — 敲一下，静一下</title>
+<link rel="stylesheet" href="../../css/toy.css">
+<link rel="stylesheet" href="../../css/game-mobile.css">
+<style>
+:root { --bg: #123431; --ink: #f1e9d6; --dim: #a9bdb2; --panel: #0e2927; --line: #2c4d48; --accent: #e0a63c; --on-accent: #23180a; }
+.stage { background: radial-gradient(circle at 50% 40%, #2d6159 0, #1b4640 38%, #123431 72%); cursor: pointer; touch-action: manipulation; }
+.stage::before { /* 月洞窗 */
+  content: ""; position: absolute; left: 50%; top: 45%; width: min(74vh, 62%); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle at 50% 45%, #f0dca6 0, #dcbc7b 55%, #b98d50 100%); box-shadow: 0 0 0 12px #0c2422, 0 0 0 15px #3b615a; opacity: .92; transition: box-shadow 1.2s, opacity 1.2s;
+}
+.zen .stage::before { opacity: 1; box-shadow: 0 0 0 12px #0c2422, 0 0 0 15px #e0a63c, 0 0 90px 30px rgba(240, 205, 130, .38); }
+#art { position: relative; width: 100%; height: 100%; max-width: 860px; overflow: visible; }
+#fish { transform-box: fill-box; transform-origin: 50% 100%; }
+#fish.hit { animation: thump .2s ease-out; }
+@keyframes thump { 25% { transform: scale(1.03, .955); } 60% { transform: scale(.992, 1.012); } }
+#mallet { transform-box: view-box; transform-origin: 700px 70px; transform: rotate(17deg); transition: transform .16s ease-out; }
+#mallet.down { transform: rotate(0deg); transition-duration: .035s; }
+#bowl { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; }
+#bowl.hit { animation: hum 1.4s linear; }
+@keyframes hum { 0%, 100% { transform: none; } 5%, 25%, 45% { transform: translateX(1.4px); } 15%, 35%, 60% { transform: translateX(-1.2px); } }
+.float { position: absolute; left: 50%; top: 24%; font-size: clamp(19px, 3vw, 28px); font-weight: 700; color: #5a1f12; white-space: nowrap; pointer-events: none; animation: rise 1.25s ease-out forwards; }
+.zen .float { color: #a02812; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 24px); } 18% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -80px); } }
+.count { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+.count b { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.beads { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 14px; }
+.beads i { display: block; height: 100%; background: var(--accent); width: 0; }
+</style>
+</head>
+<body>
+<a class="back" href="../../index.html">← Game Station</a>
+<main class="toy">
+  <section class="stage" id="stage" aria-label="木鱼，点击敲打">
+    <svg id="art" viewBox="0 0 760 520" role="img" aria-label="木鱼、香炉和铜磬">
+      <defs>
+        <radialGradient id="gBody" cx=".4" cy=".25" r=".85"><stop offset="0" stop-color="var(--w1)"/><stop offset=".5" stop-color="var(--w2)"/><stop offset="1" stop-color="var(--w3)"/></radialGradient>
+        <linearGradient id="gBrass" x1="0" x2="1"><stop offset="0" stop-color="#7a5618"/><stop offset=".3" stop-color="#f0cf7c"/><stop offset=".55" stop-color="#c1913a"/><stop offset="1" stop-color="#6b4712"/></linearGradient>
+        <linearGradient id="gCush" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#b8392b"/><stop offset="1" stop-color="#6d1a17"/></linearGradient>
+        <linearGradient id="gTable" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#54291a"/><stop offset=".25" stop-color="#2c140a"/></linearGradient>
+        <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+        <filter id="smk" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+        <clipPath id="cBody"><path d="M176 316c0-112 88-172 204-172s204 60 204 172c0 72-78 108-204 108s-204-36-204-108z"/></clipPath>
+      </defs>
+      <!-- 案几 -->
+      <rect x="-1200" y="424" width="3200" height="36" fill="#74402a"/><rect x="-1200" y="459" width="3200" height="700" fill="url(#gTable)"/><rect x="-1200" y="458" width="3200" height="3" fill="#a5674a" opacity=".6"/>
+      <!-- 香炉 -->
+      <g id="incense">
+        <g id="stick"><rect x="77" y="250" width="4" height="120" rx="1" fill="#a8562f" id="stickBody"/><circle id="ember" cx="79" cy="250" r="4.5" fill="#ff7b2e" opacity="0"/></g>
+        <path id="smoke1" fill="none" stroke="#f7f0df" stroke-width="7" stroke-linecap="round" opacity="0" filter="url(#smk)"/>
+        <path id="smoke2" fill="none" stroke="#f7f0df" stroke-width="4" stroke-linecap="round" opacity="0" filter="url(#smk)"/>
+        <ellipse cx="79" cy="436" rx="58" ry="9" fill="#1c0a04" opacity=".5"/>
+        <path d="M32 366h94l-7 40c-3 17-19 26-40 26s-37-9-40-26z" fill="url(#gBrass)"/><rect x="26" y="357" width="106" height="13" rx="6" fill="url(#gBrass)"/>
+        <path d="M46 428l-8 12M112 428l8 12" stroke="#7a5618" stroke-width="8" stroke-linecap="round"/><path d="M58 392q10-13 21 0t21 0" fill="none" stroke="#6b4712" stroke-width="3"/>
+      </g>
+      <!-- 坐垫 -->
+      <ellipse cx="380" cy="452" rx="232" ry="16" fill="#1c0a04" opacity=".55"/>
+      <path d="M172 424c0-22 28-30 208-30s208 8 208 30-24 34-208 34-208-12-208-34z" fill="url(#gCush)"/>
+      <path d="M180 431q200 26 400 0" fill="none" stroke="#e6b04a" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>
+      <!-- 木鱼 -->
+      <g id="fish">
+        <path d="M316 168c-10-78 138-78 128 0" fill="none" stroke="var(--w3)" stroke-width="35" stroke-linecap="round"/>
+        <path d="M316 164c-10-74 138-74 128 0" fill="none" stroke="var(--w2)" stroke-width="25" stroke-linecap="round"/>
+        <path d="M328 132c14-26 90-26 104 0" fill="none" stroke="var(--w1)" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+        <path d="M176 316c0-112 88-172 204-172s204 60 204 172c0 72-78 108-204 108s-204-36-204-108z" fill="url(#gBody)"/>
+        <g clip-path="url(#cBody)" fill="none" stroke="var(--w4)" stroke-width="3.2" opacity=".6" id="scales"></g>
+        <!-- 鱼眼 -->
+        <g fill="none" stroke="var(--w4)" stroke-width="5"><circle cx="246" cy="272" r="24"/><circle cx="514" cy="272" r="24"/><path d="M214 244q30-26 62-6M546 244q-30-26-62-6" stroke-linecap="round"/></g>
+        <circle cx="246" cy="272" r="10" fill="var(--w4)"/><circle cx="514" cy="272" r="10" fill="var(--w4)"/>
+        <!-- 鱼口 -->
+        <path d="M196 334q184 42 368 0" fill="none" stroke="var(--w1)" stroke-width="21" stroke-linecap="round" opacity=".45" transform="translate(0 4)"/>
+        <path d="M196 334q184 42 368 0" fill="none" stroke="#160804" stroke-width="16" stroke-linecap="round"/>
+        <circle cx="200" cy="334" r="13" fill="#160804"/><circle cx="560" cy="334" r="13" fill="#160804"/>
+        <ellipse cx="312" cy="196" rx="72" ry="17" fill="#fff" opacity="var(--shine)" filter="url(#soft)" transform="rotate(-10 312 196)"/>
+      </g>
+      <!-- 铜磬 -->
+      <g id="bowl" tabindex="0" role="button" aria-label="敲铜磬">
+        <ellipse cx="676" cy="438" rx="62" ry="9" fill="#1c0a04" opacity=".5"/><path d="M630 424q46 20 92 0l6 12q-52 20-104 0z" fill="#8d2a22"/>
+        <path d="M614 358h124c0 48-22 72-62 72s-62-24-62-72z" fill="url(#gBrass)"/><ellipse cx="676" cy="358" rx="62" ry="13" fill="#5a3c0e"/><ellipse cx="676" cy="358" rx="62" ry="13" fill="none" stroke="#f3d68a" stroke-width="4"/>
+      </g>
+      <!-- 木槌 -->
+      <g id="mallet"><path d="M704 68L470 144" stroke="#3d1d0d" stroke-width="13" stroke-linecap="round"/><path d="M702 65L470 141" stroke="#96592f" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="462" cy="147" rx="32" ry="24" fill="#6d3518" transform="rotate(-18 462 147)"/><ellipse cx="454" cy="138" rx="15" ry="7" fill="#c98a55" opacity=".7" transform="rotate(-18 454 138)"/></g>
+    </svg>
+  </section>
+  <aside class="panel">
+    <div class="head"><h1>木鱼</h1><button class="btn" id="mute" type="button"></button></div>
+    <div class="count"><b id="n">0</b><span class="dim">累计 <span id="total">0</span></span></div>
+    <div class="beads" title="念珠：108 下一圈"><i id="bead"></i></div>
+    <p class="dim" id="state">点木鱼或按空格。敲得稳，会入定。</p>
+
+    <h2>自己敲，还是让它敲</h2>
+    <div class="row"><button class="btn" id="auto" type="button" aria-pressed="false">自动敲</button><button class="btn" id="burn" type="button">点一炷香（3 分钟）</button></div>
+    <label class="slide">速度 <input type="range" id="bpm" min="30" max="180" step="2"><output id="bpmV"></output></label>
+
+    <h2>材质</h2><div id="mat"></div>
+    <h2>每敲一下</h2><div id="say"></div>
+    <p><input type="text" id="own" maxlength="12" placeholder="自己写一句，比如：论文 +1" aria-label="自己写一句" hidden></p>
+  </aside>
+</main>
+<script src="../../js/toy.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY = 'gs-wooden-fish', LAP = 108, BURN = 180;
+const today = () => new Date().toLocaleDateString('sv');
+const S = Toy.load(KEY, { total: 0, day: '', n: 0, mat: 'camphor', say: 'merit', own: '', bpm: 72 });
+if (S.day !== today()) { S.day = today(); S.n = 0; }
+
+// 鱼鳞
+let sc = ''; for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const x = 236 + c * 36 + (r % 2) * 18, y = 178 + r * 24; if (x > 268 + r * 8 && x < 492 - r * 8) sc += `M${x - 18} ${y}q18 26 36 0`; }
+$('scales').innerHTML = `<path d="${sc}M196 382q184 40 368 0M230 402q150 28 300 0"/>`;
+
+// f 是主音；parts = [倍率, 音量, 余音长度]
+const MATS = [
+  { id: 'camphor', name: '樟木', color: '#b5672f', c: ['#d98f4e', '#a5551f', '#5b260c', '#4a1c08'], shine: .3, f: 430, parts: [[1, .75, .11], [2.38, .28, .05], [.52, .35, .09]], knock: 1500 },
+  { id: 'rose', name: '红木', color: '#7e2318', c: ['#b4483a', '#7c2016', '#380a07', '#2a0604'], shine: .34, f: 320, parts: [[1, .85, .15], [2.3, .24, .06], [.5, .4, .12]], knock: 1100 },
+  { id: 'bamboo', name: '竹', color: '#b9b25a', c: ['#e4dd92', '#aca54a', '#5d5a1c', '#535016'], shine: .3, f: 690, parts: [[1, .65, .07], [2.7, .3, .035]], knock: 2600 },
+  { id: 'jade', name: '玉', color: '#5fae8b', c: ['#d3f3dc', '#63b38f', '#1e5f4c', '#1c5a47'], shine: .75, f: 1180, parts: [[1, .4, .5], [2.76, .16, .28], [5.4, .06, .12]], knock: 5200 },
+  { id: 'brass', name: '黄铜', color: '#d4a640', c: ['#ffe9a6', '#c8952f', '#6c4510', '#5d3a0b'], shine: .8, f: 620, parts: [[1, .3, 1.1], [2.02, .18, .8], [3.01, .13, .5], [4.9, .07, .25]], knock: 4200 },
+  { id: 'duck', name: '橡皮', color: '#ffd23d', c: ['#fff1a0', '#ffcf33', '#cc8a00', '#b87500'], shine: .6, squeak: true }
+];
+const SAYS = [{ id: 'merit', name: '功德 +1' }, { id: 'worry', name: '烦恼 −1' }, { id: 'wage', name: '工资 +1' }, { id: 'hair', name: '头发 +1' }, { id: 'own', name: '自己写' }];
+let mat = MATS[0], saveT = 0;
+Toy.muteButton($('mute'));
+Toy.seg($('mat'), MATS, S.mat, m => {
+  mat = m; S.mat = m.id; persist();
+  m.c.forEach((v, i) => $('art').style.setProperty('--w' + (i + 1), v)); $('art').style.setProperty('--shine', m.shine);
+});
+Toy.seg($('say'), SAYS, S.say, s => { S.say = s.id; $('own').hidden = s.id !== 'own'; persist(); });
+$('own').value = S.own; $('own').oninput = () => { S.own = $('own').value; persist(); };
+
+function persist() { clearTimeout(saveT); saveT = setTimeout(() => Toy.save(KEY, S), 250); }
+addEventListener('pagehide', () => Toy.save(KEY, S));
+
+function sound(v) {
+  if (mat.squeak) { Toy.tone(700, { type: 'square', vol: .1 * v, dur: .09, to: 1500 }); Toy.tone(1300, { t: .1, type: 'square', vol: .07 * v, dur: .1, to: 760 }); return; }
+  const f = mat.f * (1 + (Math.random() - .5) * .012);
+  mat.parts.forEach(([r, a, d]) => Toy.tone(f * r * 1.06, { vol: a * v, dur: d, to: f * r, glide: .02 }));
+  Toy.noise({ f: mat.knock, q: .9, vol: .3 * v, dur: .018 });
+}
+function ring(vol = .32) {
+  [[1, 1, 5], [1.006, .7, 5], [2.72, .45, 3.2], [5.1, .2, 1.6], [8.1, .08, .7]].forEach(([r, a, d]) => Toy.tone(294 * r, { vol: vol * a, dur: d, atk: .004 }));
+  Toy.noise({ f: 3200, vol: .07, dur: .03 });
+  replay($('bowl'), 'hit');
+}
+function replay(el, cls) { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+
+/* ---------- 敲 ---------- */
+let gaps = [], last = 0, zen = false, upT = 0;
+function hit(byHand) {
+  const now = performance.now();
+  if (byHand) {
+    const g = now - last; last = now;
+    if (g > 2600) gaps = []; else gaps = [...gaps, g].slice(-8);
+    const avg = gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1), off = Math.max(0, ...gaps.map(x => Math.abs(x - avg) / avg));
+    setZen(gaps.length >= 8 && off < .16);
+    if (gaps.length >= 3) $('state').textContent = `每分钟 ${Math.round(60000 / avg)} 下，` + (zen ? '入定了，每下算两下。' : off < .16 ? '很稳，继续。' : '忽快忽慢，慢慢来。');
+  }
+  const add = zen && byHand ? 2 : 1;
+  const before = Math.floor(S.n / LAP); S.n += add; S.total += add;
+  sound(byHand ? 1 : .8); Toy.buzz(12);
+  $('mallet').classList.add('down'); clearTimeout(upT); upT = setTimeout(() => $('mallet').classList.remove('down'), 70);
+  replay($('fish'), 'hit'); float(add);
+  if (Math.floor(S.n / LAP) > before) setTimeout(() => { ring(); $('state').textContent = `敲满 ${Math.floor(S.n / LAP)} 圈念珠了。`; }, 260);
+  paint(); persist();
+}
+function float(add) {
+  const word = S.say === 'own' ? (S.own.trim() || '功德 +1') : SAYS.find(s => s.id === S.say).name;
+  const el = document.createElement('div'); el.className = 'float';
+  el.textContent = add === 2 ? word.replace(/([+−-])\s?1(?!\d)/, '$12') : word;
+  el.style.marginLeft = (Math.random() * 90 - 45) + 'px';
+  $('stage').append(el); setTimeout(() => el.remove(), 1250);
+  const all = $('stage').querySelectorAll('.float'); if (all.length > 10) all[0].remove();
+}
+function setZen(v) { if (v === zen) return; zen = v; document.body.classList.toggle('zen', v); if (v) ring(.18); }
+function paint() { $('n').textContent = S.n; $('total').textContent = S.total; $('bead').style.width = (S.n % LAP) / LAP * 100 + '%'; }
+setInterval(() => {   // 停手就出定；过了零点换新的一天
+  if (last && performance.now() - last > 2600) { last = 0; gaps = []; setZen(false); }
+  if (S.day !== today()) { S.day = today(); S.n = 0; paint(); }
+}, 500);
+
+const inBowl = e => e.target.closest('#bowl');
+$('stage').addEventListener('pointerdown', e => { if (e.button) return; Toy.init(); inBowl(e) ? ring() : hit(true); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=text]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (inBowl(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) ring(); return; }
+  if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) hit(true); }
+});
+
+/* ---------- 自动敲 ---------- */
+let autoT = 0;
+function auto(on) {
+  clearTimeout(autoT); autoT = 0; $('auto').setAttribute('aria-pressed', String(on));
+  if (!on) return;
+  const beat = () => { autoT = setTimeout(beat, 60000 / S.bpm); hit(false); };
+  beat();
+}
+$('auto').onclick = () => { Toy.init(); auto(!autoT); };
+$('bpm').value = S.bpm; const bpmTxt = () => { $('bpmV').textContent = S.bpm + ' 下'; };
+$('bpm').oninput = () => { S.bpm = +$('bpm').value; bpmTxt(); persist(); }; bpmTxt();
+
+/* ---------- 一炷香 ---------- */
+let burnEnd = 0, endT = 0, raf = 0;
+function burn(on) {
+  clearTimeout(endT); burnEnd = on ? Date.now() + BURN * 1000 : 0;
+  if (on) { Toy.noise({ f: 4000, vol: .12, dur: .5, atk: .05 }); endT = setTimeout(() => { burn(false); ring(); $('state').textContent = '香燃尽了。'; }, BURN * 1000); }
+  cancelAnimationFrame(raf); drawBurn(performance.now());
+}
+function drawBurn(ts) {
+  const left = Math.max(0, (burnEnd - Date.now()) / 1000), lit = burnEnd > 0 && left > 0, h = lit ? 14 + 106 * left / BURN : 120, y = 370 - h;
+  $('stickBody').setAttribute('y', y); $('stickBody').setAttribute('height', h); $('ember').setAttribute('cy', y); $('ember').setAttribute('opacity', lit ? 1 : 0);
+  const sec = Math.ceil(left);
+  $('burn').textContent = lit ? `灭香（还剩 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}）` : '点一炷香（3 分钟）';
+  [['smoke1', 0, 26], ['smoke2', 2, 17]].forEach(([id, ph, amp]) => {
+    let d = `M79 ${y}`;
+    for (let k = 1; k <= 22; k++) d += `L${(79 + ph * k * .6 + Math.sin(k * .42 - ts / 900 + ph) * amp * (k / 22) ** 1.5).toFixed(1)} ${(y - k * 11).toFixed(1)}`;
+    $(id).setAttribute('d', d); $(id).setAttribute('opacity', lit ? (ph ? .25 : .34) : 0);
+  });
+  if (lit) raf = requestAnimationFrame(drawBurn);
+}
+$('burn').onclick = () => { Toy.init(); burn(!burnEnd); };
+paint(); drawBurn(0);
+</script>
+<script src="../../js/bgm.js" data-track="wooden-fish"></script>
+</body>
+</html>

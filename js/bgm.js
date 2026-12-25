@@ -3,7 +3,7 @@
    - 每个页面一首曲子（见 TRACKS），第一次点击或按键后开始播放（浏览器的规定）。
    - 开关存在 localStorage「gs-music」，全站共用。页面里有 [data-bgm-toggle] 就用它，
      否则在「← Game Station」旁边放一个 ♪ 按钮。
-   - 大马政坛大富翁、Snack Dash 自带音乐，不用这个文件。 */
+   - 大马政坛大富翁、Snack Dash、唱片机自带音乐，保险箱要安静听声音，都不用这个文件。 */
 (() => {
   'use strict';
   const KEY = 'gs-music';
@@ -73,6 +73,24 @@
       lead: { type: 'mute', scale: BLUES, oct: 1, vol: 0.055, bars: [
         '. . 5 . 4 . . .', '. . 2 . 1 . 0 .', '. . . . . . . .', '1 2 . . 4 . . .',
         '. 6 . 5 . 4 . .', '3 . 2 . 1 . . .', '0 . . . . . . .', '. . . . . . . .'] }
+    },
+    // 木鱼：寺里的早晨，长音和很少的笛声，给敲击声留地方
+    'wooden-fish': {
+      bpm: 50, root: 50, scale: MAJOR, prog: [0, 0, 3, 0, 5, 3, 4, 0], chord: 3, wet: 0.6,
+      pad: 0.03, bass: ['0 . . .'], bassType: 'sub', bassVol: 0.12,
+      lead: { type: 'flute', scale: PENTA, oct: 1, vol: 0.045, bars: [
+        '4 . . . 3 . . .', '. . . . . . . .', '5 . . . 4 . 3 .', '. . . . . . . .',
+        '2 . . . 3 . . .', '1 . . . . . . .', '2 . . 1 . . . .', '0 . . . . . . .'] }
+    },
+    // 机械键盘：轻轻的 lo-fi，不盖过按键声
+    keyboard: {
+      bpm: 72, swing: 0.16, root: 51, scale: MAJOR, prog: [3, 2, 1, 0, 3, 4, 5, 5], chord: 4, wet: 0.3,
+      keys: { type: 'ep', vol: 0.035, bars: ['x . . . . . x .', '. . x . . . . .'] },
+      bass: ['0 . . 0 4 . . .'], bassType: 'round', bassVol: 0.13,
+      kick: 'x . . . . . . x . . x . . . . .', brush: '. . . . x . . . . . . . x . . .',
+      lead: { type: 'vibes', scale: PENTA, oct: 1, vol: 0.035, bars: [
+        '. . 5 . 4 . . .', '. . . . 3 . 4 .', '2 . . . . . . .', '. . . . . . . .',
+        '. . 4 . 5 . 7 .', '. . 6 . . . 5 .', '4 . . . . . . .', '. . . . . . . .'] }
     },
     // Royal Blackjack：赌场休息室摇摆乐，行走贝斯
     blackjack: {
