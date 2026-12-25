@@ -4,7 +4,7 @@
    Everything lives in world coordinates (y down); A.cam / A.camY is the top-left of the view.
    Loaded before the main script: only function bodies may use its globals. */
 const ADV = {
-  keyL:false, keyR:false, autoRun:false, px:120, py:442, vx:0, vy:0, face:1, grav:1, cam:0, camY:0, goal:9000,
+  keyL:false, keyR:false, keyF:false, autoRun:false, px:120, py:442, vx:0, vy:0, face:1, grav:1, cam:0, camY:0, goal:9000,
   shots:[], ents:[], plats:[], solids:[], objs:[], items:[], flags:[], coins:[], eshots:[], boss:null, sig:{}, cont:null,
 };
 /* character attack classes: melee=close slash · spread=3-way fan · pierce=through-shots */
@@ -34,9 +34,10 @@ function buildLevel(cont){
     px:120, py:GROUND, vx:0, vy:0, jumps:0, grounded:true, face:1, grav:1, cam:0, camY:0, look:0, t:0, time:0,
     shootCd:0, dashT:0, dashCd:0, jumpBuf:0, coyote:0, jumpCut:false, doneT:0, bossOn:false, standPlat:null, ride:null,
     shots:[], ents:[], plats:[], solids:[], objs:[], items:[], flags:[], coins:[], eshots:[], sig:{}, color:0,
-    dmg:1, tripleJump:false, shield:false, stompCombo:0, oxy:100, push:0, pushY:0, slip:false, hop:0,
+    dmg:1, tripleJump:false, lungs:false, shield:false, holdF:0, strokeCd:0, gliding:false, stompCombo:0, oxy:100, push:0, pushY:0, slip:false, hop:0,
     buddy:null, cage:null, cageAt:null, shop:null, flagI:-1, intro:4.2, flipCd:0, portCd:0, lightK:0, col:[] });
   LEVELS[advCh](levelKit(A));
+  A.items.forEach((it,i)=>{ it.id=i; });
   A.flags.sort((a,b)=>a.x-b.x);
   if(C.swim) for(const f of A.flags) f.r=Math.max(f.r,700);
   for(const o of A.objs) if(OBJ[o.type] && OBJ[o.type].init) OBJ[o.type].init(o,A);
@@ -57,8 +58,18 @@ function buildLevel(cont){
   A.boss={type:C.boss, x:A.goal-140, y:GROUND-fly, vy:0, hvx:0, hp:C.hp, maxHp:C.hp, flash:0, atkT:2.2, shots:[], bolts:[], falls:[],
           tents:[], roll:0, stun:0, swoop:0, wasAir:false, slamTo:null, summoned:false, n:0};
   A.spawn={x:120,y:GROUND};
-  if(cont && A.flags[cont.i]){ A.flagI=cont.i; const f=A.flags[cont.i]; A.spawn={x:f.x+8,y:f.y}; A.px=A.spawn.x; A.py=f.y; A.intro=0; }
+  if(cont && A.flags[cont.i]){ A.flagI=cont.i; const f=A.flags[cont.i]; A.spawn={x:f.x+8,y:f.y}; A.px=A.spawn.x; A.py=f.y; A.intro=0;
+    /* everything you had when you touched the flag comes back with you */
+    G.score=cont.score; G.treats=cont.treats; A.time=cont.time; A.dmg=cont.dmg; A.tripleJump=cont.tripleJump; A.lungs=cont.lungs; A.shield=cont.shield;
+    A.coins.forEach((c,i)=>{ c.got=cont.coins[i]; }); A.items=A.items.filter(it=>cont.items.has(it.id));
+    if(cont.buddy && A.cage){ A.cage.open=true; A.buddy={x:A.px-40, y:A.py, who:cont.buddy, cd:1.2}; } }
   A.cam=Math.max(0,A.px-330); A.camY=Math.max(A.y0,Math.min(A.y1-H,A.py-400));
+}
+
+function saveFlag(i){
+  const A=ADV;
+  A.cont={ch:A.ch, i, score:G.score, treats:G.treats, time:A.time, dmg:A.dmg, tripleJump:A.tripleJump, lungs:A.lungs, shield:A.shield,
+    coins:A.coins.map(c=>c.got), items:new Set(A.items.map(it=>it.id)), buddy:A.buddy && A.buddy.who};
 }
 
 /* ───────── helpers ───────── */
@@ -86,7 +97,7 @@ function respawn(){                         /* fell into the abyss / swallowed b
   const A=ADV;
   if(!DEV.god) G.hp-=20*(perk()==='tough'? 0.7 : 1);
   G.inv=1.8; G.hurtT=0.6; G.combo=0; sfx.hit(); G.shake=0.3;
-  A.px=A.spawn.x; A.py=A.spawn.y-40; A.vx=A.vy=0; A.grav=1; A.ride=null; A.standPlat=null; A.oxy=100; A.dashT=0;
+  A.px=A.spawn.x; A.py=A.spawn.y-40; A.vx=A.vy=0; A.grav=1; A.ride=null; A.standPlat=null; A.oxy=100; A.dashT=0; A.color=0;
   for(const p of A.plats) if(p.cart){ p.x=p.ox; p.run=false; }
   for(const o of A.objs) if(o.type==='flood') o.lv=Math.min(o.y+200, A.spawn.y+330);
   if(G.hp<=0){ G.hp=0; gameOver(); }
@@ -425,6 +436,7 @@ function updateAdv(dt){
   A.push=0; A.pushY=0; A.gNow=C.swim? 520 : (C.gravity||2300);
   for(const o of A.objs){ const f=OBJ[o.type].up; if(f && Math.abs((o.x2? (o.x+o.x2)/2 : o.x+(o.w||0)/2)-A.px)<1500){ f(o,dt); if(G.state!=='adv') return; } }
   /* run */
+  if(A.keyF){ A.holdF+=dt; if(A.holdF>0.28 && A.shootCd<=0) advShoot(); } else A.holdF=0;          /* hold to keep throwing */
   const dir=(A.keyR?1:0)-(A.keyL?1:0) || (A.autoRun?1:0), top=C.swim? 235 : 300;
   if(dir!==0){ A.vx+=dir*(C.swim?900:1500)*dt; A.face=dir; } else A.vx*=Math.max(0,1-(C.swim?4:9)*dt);
   if(A.dashT>0){ A.dashT-=dt; A.vx=A.face*(C.swim?480:640); if(Math.random()<0.6) pop(A.px,A.py-26*A.grav,'#7fd8e8',1); }
@@ -453,7 +465,7 @@ function updateAdv(dt){
   }
   /* checkpoints */
   for(let i=A.flagI+1;i<A.flags.length;i++){ const f=A.flags[i];
-    if(A.px>f.x && A.px<f.x+900 && Math.abs(A.py-f.y)<f.r){ A.flagI=i; A.spawn={x:f.x+8,y:f.y}; A.cont={ch:A.ch,i}; sfx.heart(); pop(f.x,f.y-80,'#8fd47a',12); } }
+    if(A.px>f.x && A.px<f.x+900 && Math.abs(A.py-f.y)<f.r){ A.flagI=i; A.spawn={x:f.x+8,y:f.y}; saveFlag(i); sfx.heart(); pop(f.x,f.y-80,'#8fd47a',12); } }
   /* camera */
   if(!A.bossOn && A.px>A.goal-560){ A.bossOn=true; A.grav>0||flipGrav(1); setBanner('👑 '+C.name+'!'); sfx.roar(); }
   const tx=A.bossOn? A.goal-W+60 : Math.max(0,Math.min(A.px-330+A.look+(A.ride?-A.look+40:0),A.goal-W+60));
@@ -481,6 +493,12 @@ function updateAdv(dt){
   updateMobs(dt); if(G.state!=='adv') return;
   if(A.bossOn && A.boss.hp>0 && updateBoss(dt,bodyBox())) return;
   for(let i=G.parts.length-1;i>=0;i--){ const p=G.parts[i]; p.life-=dt; if(p.life<=0){ G.parts.splice(i,1); continue; } p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=(C.swim? -160 : 500)*dt; }
+}
+function inWall(x,y){                       /* walls stop snacks everywhere, not just next to you */
+  const A=ADV, hit=b=> x>b.x+2&&x<b.x+b.w-2&&y>b.y+2&&y<b.y+b.h-2;
+  if(A.solids.some(hit)) return true;
+  for(const o of A.objs){ if(Math.abs(o.x-x)>200) continue; const f=OBJ[o.type].sol, r=f&&f(o); if(r&&hit(r)) return true; }
+  return false;
 }
 function updateShots(dt){
   const A=ADV;
@@ -518,7 +536,7 @@ function updateShots(dt){
         if(b.hp<=0) bossDown(b);
       }
     }
-    if(!dead && s.cls!=='melee' && !s.buddy && A.col.some(b=> s.x>b.x+2&&s.x<b.x+b.w-2&&s.y>b.y+2&&s.y<b.y+b.h-2)){ dead=true; pop(s.x,s.y,'#fff',4); }
+    if(!dead && s.cls!=='melee' && !s.buddy && inWall(s.x,s.y)){ dead=true; pop(s.x,s.y,'#fff',4); }
     if(dead) A.shots.splice(i,1);
   }
 }
@@ -553,7 +571,7 @@ function bossWaves(b,v,life){
 /* 👑 three bosses: king (slams), storm (flies: lightning, rain, swoops), golem (armoured rolls → dizzy) */
 function updateBoss(dt,pb){
   const A=ADV, b=A.boss, ph2=b.hp<=b.maxHp/2;
-  const L=A.goal-W+110, R=A.goal+4, M=(L+R)/2;
+  const L=A.goal-W+110, R=A.goal+12, M=(L+R)/2;
   if(b.flash>0) b.flash-=dt;
   /* 💢 30% HP → ENRAGED (every boss) · the final golem goes fully BERSERK */
   const rage=b.hp<=b.maxHp*0.3, berserk=rage && b.type==='golem';
@@ -676,7 +694,7 @@ function updateBoss(dt,pb){
     else { b.x+=((A.px<M? R-40 : L+40)-b.x)*Math.min(1,0.9*dt);
       b.y+=(Math.max(GROUND-190,Math.min(GROUND-20,A.py-30*A.grav+68+Math.sin(b.t*2)*18))-b.y)*Math.min(1,2.6*dt); }
     if(b.flipT>0){ b.flipT-=dt; if(b.flipT<=0){ flipGrav(-A.grav); G.shake=0.3; } }
-    if(b.burn){ b.burn.t-=dt; if(b.burn.t<0){ const y=b.burn.top? GROUND-330 : GROUND-92; if(hurtRect(A.goal-W+60,y,W,92,18)) return true; if(b.burn.t<-0.42) b.burn=null; } }
+    if(b.burn){ b.burn.t-=dt; if(b.burn.t<0){ const y=b.burn.top? GROUND-330 : GROUND-74; if(hurtRect(A.goal-W+60,y,W,b.burn.top?92:74,18)) return true; if(b.burn.t<-0.42) b.burn=null; } }
     if(b.stun<=0 && !(b.swoop>0)) b.atkT-=dt*rs;
     if(b.atkT<=0 && !(b.flipT>0)){ const opts=ph2? ['burn','flip','burn','swoop','ring','rain'] : ['ring','flip','burn','rain','flip'], a=opts[(b.n++)%opts.length];
       if(a==='flip'){ b.flipT=0.9; sfx.near(); }

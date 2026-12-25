@@ -1773,7 +1773,7 @@ function setSlide(on){
   if(on && !G.grounded && G.jetT<=0){ G.vy = Math.max(G.vy, 900); G.pound=true; }  
 }
 addEventListener('keydown',e=>{
-  if(e.repeat) return;
+  if(e.repeat){ if(G.state!=='menu' && /^(Space|Arrow)/.test(e.code)) e.preventDefault(); return; }   /* holding a key must not scroll the page */
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){ e.preventDefault();
     jumpHeld=true;
     if(G.paused){ setPause(false); return; }
@@ -1782,7 +1782,7 @@ addEventListener('keydown',e=>{
   if(e.code==='ArrowDown'||e.code==='KeyS'){ e.preventDefault(); setSlide(true); }
   if(e.code==='ArrowLeft'||e.code==='KeyA') ADV.keyL=true;
   if(e.code==='ArrowRight'||e.code==='KeyD') ADV.keyR=true;
-  if((e.code==='KeyX'||e.code==='KeyJ'||e.code==='KeyF') && G.state==='adv') advShoot();
+  if((e.code==='KeyX'||e.code==='KeyJ'||e.code==='KeyF') && G.state==='adv'){ ADV.keyF=true; advShoot(); }
   if(G.state==='adv' && /^Digit[1-4]$/.test(e.code)) advBuy(+e.code.slice(5)-1);
   if(e.code==='Escape') goHome();
   if(e.code==='KeyP') setPause(!G.paused);
@@ -1794,9 +1794,12 @@ addEventListener('keyup',e=>{
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){ jumpHeld=false;
     if(G.state==='adv') advJumpCut(); }   /* tap = short hop */
   if(e.code==='ArrowDown'||e.code==='KeyS') setSlide(false);
+  if(e.code==='KeyX'||e.code==='KeyJ'||e.code==='KeyF') ADV.keyF=false;
   if(e.code==='ArrowLeft'||e.code==='KeyA') ADV.keyL=false;
   if(e.code==='ArrowRight'||e.code==='KeyD') ADV.keyR=false;
 });
+function dropKeys(){ jumpHeld=false; ADV.keyL=ADV.keyR=ADV.keyF=false; }   /* window lost focus / buttons vanished: no key stays stuck */
+addEventListener('blur',dropKeys);
 const bJ=document.getElementById('btnJump'), bS=document.getElementById('btnSlide');
 bJ.addEventListener('pointerdown',e=>{ e.preventDefault(); jumpHeld=true; doJump(); });
 bJ.addEventListener('pointerup',()=>{ jumpHeld=false; if(G.state==='adv') advJumpCut(); });
@@ -1807,7 +1810,9 @@ for(const [id,k] of [['btnL','keyL'],['btnR','keyR']]){
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); ADV[k]=true; });
   for(const ev of ['pointerup','pointercancel','pointerleave']) el.addEventListener(ev,()=>{ ADV[k]=false; });
 }
-document.getElementById('btnShoot').addEventListener('pointerdown',e=>{ e.preventDefault(); advShoot(); });
+const bF=document.getElementById('btnShoot');
+bF.addEventListener('pointerdown',e=>{ e.preventDefault(); ADV.keyF=true; advShoot(); });
+for(const ev of ['pointerup','pointercancel','pointerleave']) bF.addEventListener(ev,()=>{ ADV.keyF=false; });
 bS.addEventListener('pointerdown',e=>{ e.preventDefault(); setSlide(true); });
 bS.addEventListener('pointerup',()=>setSlide(false));
 bS.addEventListener('pointercancel',()=>setSlide(false));
@@ -2200,7 +2205,8 @@ function gameOver(){
     G.revived=true; G.hp=35; G.inv=2; G.hurtT=0;
     if(DIFFS[diffKey].rush) G.timeLeft=6;
     sfx.heart(); G.shake=0.3;
-    if(G.state==='play'){ pop(PX,G.py-30,'#b28dff',22); setBanner('👻 Second wind!'); }
+    if(G.state==='play') pop(PX,G.py-30,'#b28dff',22); else pop(ADV.px,ADV.py-30,'#b28dff',22);
+    setBanner('👻 Second wind!');
     return;
   }
   G.paused=false; G.overT=performance.now();
@@ -3091,7 +3097,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.033,(now-last)/1000); last=now;
   try{
-    if((G.state==='adv')!==advUI){ advUI=!advUI; document.body.classList.toggle('advmode',advUI); }
+    if((G.state==='adv')!==advUI){ advUI=!advUI; document.body.classList.toggle('advmode',advUI); if(!advUI) dropKeys(); }
     if(!G.paused) update(dt);
     render();
     if(G.paused) drawPauseVeil();

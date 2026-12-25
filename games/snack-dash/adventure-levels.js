@@ -94,7 +94,7 @@ function(K){
   /* stone needles under scheduled lightning */
   g(1030,1220,40); g(1370,1510,90); g(1660,1900,140);
   o('bolt',1125,40,{every:3,ph:0}); o('bolt',1440,90,{every:3,ph:1.5});
-  arc(900,90,4,45,40); m('goat',1780,140,{range:90}); t(1690,185,3); flag(1700,140);
+  arc(900,90,4,45,40); m('goat',1805,140,{range:55}); t(1690,185,3); flag(1700,140);
   /* first updraft: ride to the vanishing clouds */
   o('updraft',2010,-90,{w:120,top:470,v:430}); for(let i=0;i<5;i++) t(2010,150+i*60,1); star(2010,540);
   sign(1870,140,'wind blows UP here — step in!');
