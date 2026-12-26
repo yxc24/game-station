@@ -94,4 +94,6 @@ function stopTape() { playing.forEach(clearTimeout); playing = null; for (const 
 /* ---------- 热力图 ---------- */
 let heatOn = false; function paintHeat() { const top = Math.max(1, ...Object.values(S.heat)); keys.forEach((k, c) => k.el.style.setProperty('--heat', heatOn ? ((S.heat[c] || 0) / top) ** .6 * .85 : 0)); }
 $('heat').onclick = () => { heatOn = !heatOn; $('heat').setAttribute('aria-pressed', String(heatOn)); paintHeat(); const t = Object.entries(S.heat).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${c === 'Space' ? '空格' : (keys.get(c).up || keys.get(c).ch)} ${n}`); $('heatMsg').textContent = heatOn && t.length ? '最常按：' + t.join('，') : ''; };
-const goTab = Toy.tabs($('tabs'), id => { if (mode && id !== { type: 'game', rain: 'game', piano: 'piano' }[mode.id]) setMode(null); });
+// 录放在「键盘」和「弹琴」两页都要用，跟着当前页走
+const tapeHome = $('tapeBox').parentNode;
+const goTab = Toy.tabs($('tabs'), id => { (id === 'piano' ? $('tapeHere') : tapeHome).append($('tapeBox')); if (mode && id !== { type: 'game', rain: 'game', piano: 'piano' }[mode.id]) setMode(null); });

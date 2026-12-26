@@ -59,7 +59,7 @@
       <div class="nums"><div><b id="cnt">0</b><span class="dim">总按键</span></div><div><b id="kpm">0</b><span class="dim">键 / 分</span></div><div><b id="top">0</b><span class="dim">最快</span></div></div>
       <h2>轴体</h2><div id="sw"></div><p class="dim" id="swNote"></p>
       <h2>键帽</h2><div id="caps"></div><h2>外壳</h2><div id="case"></div><h2>背光</h2><div id="light"></div>
-      <h2>录放</h2><div class="row"><button class="btn" id="recB" type="button"></button><button class="btn" id="playB" type="button"></button></div><p class="dim" id="tapeMsg">录下你打字的声音和节奏，再让键盘自己打一遍。</p>
+      <div id="tapeBox"><h2>录放</h2><div class="row"><button class="btn" id="recB" type="button"></button><button class="btn" id="playB" type="button"></button></div><p class="dim" id="tapeMsg">录下你打字的声音和节奏，再让键盘自己打一遍。</p></div>
     </section>
     <section data-tab="mod" data-name="改装">
       <h2>润轴</h2><label class="slide">润滑 <input type="range" id="lube" min="0" max="100"><output></output></label><label class="slide">夹心棉 <input type="range" id="foam" min="0" max="100"><output></output></label><p class="dim">润滑让声音更顺、更低，夹心棉吃掉外壳的回响。</p>
@@ -71,7 +71,7 @@
       <h2>练打字</h2><div id="lang"></div><div id="secs" style="margin-top:8px"></div><p class="dim" id="typeBest"></p><p><button class="btn main" id="goType" type="button" style="width:100%">开始</button></p><p id="typeNow" aria-live="polite"></p>
       <h2>字雨</h2><p class="dim" style="margin:0">单词落地前把它打出来，漏三个就结束。打错了按退格换一个词。</p><p><button class="btn main" id="goRain" type="button" style="width:100%">开始</button></p><p id="rainMsg" aria-live="polite"></p>
     </section>
-    <section data-tab="piano" data-name="弹琴"><h2>把键盘当琴</h2><button class="btn main" id="goPiano" type="button" style="width:100%">变成钢琴</button><h2>音色</h2><div id="inst"></div><h2>跟着弹</h2><div class="row" id="tunes"></div><p id="tuneMsg" aria-live="polite"></p><p class="dim">下面一排 Z 到 / 是低音，Q 到 ] 是高音，黑键在它们上面一排。</p></section>
+    <section data-tab="piano" data-name="弹琴"><h2>把键盘当琴</h2><button class="btn main" id="goPiano" type="button" style="width:100%">变成钢琴</button><div id="tapeHere"></div><h2>音色</h2><div id="inst"></div><h2>跟着弹</h2><div class="row" id="tunes"></div><p id="tuneMsg" aria-live="polite"></p><p class="dim">下面一排 Z 到 / 是低音，Q 到 ] 是高音，黑键在它们上面一排。</p></section>
     <section data-tab="badge" data-name="成就"><div id="badges"></div></section>
   </aside>
 </main>
