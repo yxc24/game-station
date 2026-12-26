@@ -49,7 +49,7 @@ const games = [
   },
   {
     id: "zippo-lighter",
-    title: "IGNIS Lighter",
+    title: "IGNIS 打火机 Lighter",
     genre: "Toy",
     color: "#1a1200",
     path: "games/zippo-lighter/index.html",

@@ -22,7 +22,12 @@
 .scope { width: min(96cqw, 640px); height: 62px; background: #10201a; border-radius: 8px; border: 1px solid #1f3b30; display: block; flex: none; }
 .lamps { display: flex; gap: 9px; margin-top: 14px; } .lamps i { flex: 1; font-style: normal; text-align: center; padding: 7px 0; border-radius: 8px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 20px; line-height: 1.3; }
 .lamps i small { display: block; font-size: 12px; color: var(--dim); } .lamps i.now { border-color: var(--accent); } .lamps i.ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .lamps i.ok small { color: inherit; }
-.shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; } .shelf span { aspect-ratio: 1; display: grid; place-items: center; font-size: 23px; border: 1px solid var(--line); border-radius: 8px; color: var(--dim); }
+.shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; } .shelf span { aspect-ratio: 1; display: grid; place-items: center; font-size: 23px; border: 1px solid var(--line); border-radius: 8px; color: var(--dim); }
+.pk, .pin { cursor: pointer; } .pk.hit rect:first-child { animation: pkey .16s; } @keyframes pkey { 40% { fill: #8f98aa; } } #f_pad, #f_pin { touch-action: none; }
+.good { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; } .good small { display: block; color: var(--dim); font-size: 13px; } .good .btn { min-width: 70px; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse 34% 70% at var(--bx, 20%) 50%, rgba(255, 240, 190, .42), rgba(20, 14, 8, .6) 75%); }
+.stage[data-guard="near"]::after { opacity: .45; } .stage[data-guard="here"]::after { opacity: 1; animation: beam 2.6s ease-in-out infinite alternate; } @property --bx { syntax: '<percentage>'; inherits: false; initial-value: 20%; } @keyframes beam { from { --bx: 12%; } to { --bx: 88%; } }
+#hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; width: min(330px, calc(100% - 150px)); background: rgba(24, 19, 16, .9); border-radius: 8px; padding: 8px 14px 10px; } #hud div:first-child { display: flex; justify-content: space-between; font-weight: 600; font-variant-numeric: tabular-nums; } #hud .bar { margin-top: 6px; } #hud .bar i { background: #e2432b; }
 #msg { min-height: 3.2em; }
 </style>
 </head>
@@ -30,6 +35,7 @@
 <a class="back" href="../../index.html">← Game Station</a>
 <main class="toy">
   <section class="stage">
+    <div id="hud" hidden><div><span id="gTxt"></span><span id="gTime"></span></div><div class="bar"><i id="gBar"></i></div></div>
     <div class="safe" id="safe">
       <svg viewBox="0 0 600 600" aria-hidden="true">
         <defs>
@@ -49,11 +55,12 @@
         <rect x="76" y="72" width="448" height="440" rx="8" fill="none" stroke="#d6a94c" stroke-width="2.500" opacity=".85"/><rect x="83" y="79" width="434" height="426" rx="5" fill="none" stroke="#d6a94c" stroke-width="1" opacity=".7"/>
         <g fill="#22342d" stroke="#6e9383" stroke-width="2"><rect x="34" y="112" width="26" height="72" rx="6"/><rect x="34" y="400" width="26" height="72" rx="6"/></g>
         <g id="rivets" fill="url(#brass)"></g>
-        <circle cx="300" cy="262" r="152" fill="#0c1814" opacity=".55"/><circle cx="300" cy="258" r="149" fill="url(#brass)"/><circle cx="300" cy="258" r="139" fill="#0d1512"/>
+        <g id="f_dial"><circle cx="300" cy="262" r="152" fill="#0c1814" opacity=".55"/><circle cx="300" cy="258" r="149" fill="url(#brass)"/><circle cx="300" cy="258" r="139" fill="#0d1512"/>
         <g id="dial" tabindex="0" role="slider" aria-label="密码转盘" aria-valuemin="0" aria-valuemax="99" aria-valuenow="0">
           <circle cx="300" cy="258" r="136" fill="#16211d"/><g id="marks"></g><circle cx="300" cy="258" r="76" fill="#0b120f"/><g id="grip"></g><circle cx="300" cy="258" r="50" fill="url(#chrome)"/><path d="M300 214v20" stroke="#8c2f1f" stroke-width="5" stroke-linecap="round"/>
         </g>
-        <path d="M288 100h24l-12 23z" fill="#e2432b" stroke="#5d1206" stroke-width="1.500"/>
+        <path d="M288 100h24l-12 23z" fill="#e2432b" stroke="#5d1206" stroke-width="1.500"/></g>
+        <g id="f_pad"></g><g id="f_pin"></g>
         <g id="wheel" tabindex="0" role="button" aria-label="拉开把手"><circle cx="300" cy="478" r="62" fill="transparent"/><g id="spokes"><g stroke="#565349" stroke-width="15" stroke-linecap="round"><path d="M300 478v-37M300 478l-34 20M300 478l34 20"/></g><g stroke="#e8e5dc" stroke-width="9" stroke-linecap="round"><path d="M300 477v-37M300 477l-34 20M300 477l34 20"/></g><circle cx="300" cy="478" r="15" fill="url(#chrome)"/></g></g>
         <g id="backside"><rect x="46" y="42" width="508" height="500" rx="14" fill="#1d2f29"/><rect x="74" y="70" width="452" height="444" rx="8" fill="#2b443b" stroke="#122019" stroke-width="3"/><g fill="#8f8c84" stroke="#4d4b46" stroke-width="2"><rect x="470" y="130" width="88" height="26" rx="5"/><rect x="470" y="280" width="88" height="26" rx="5"/><rect x="470" y="430" width="88" height="26" rx="5"/></g><circle cx="300" cy="262" r="84" fill="#1d2f29"/><circle cx="300" cy="258" r="78" fill="url(#brass)"/><circle cx="300" cy="258" r="52" fill="none" stroke="#77511a" stroke-width="3"/><circle cx="300" cy="258" r="13" fill="#4d4b46"/><path d="M378 258h92M470 143v300" stroke="#8f8c84" stroke-width="11"/></g>
       </svg>
@@ -65,11 +72,16 @@
     <div class="lamps" id="lamps"></div>
     <p id="msg" aria-live="polite"></p>
     <div class="row" style="margin-top:12px"><button class="btn main" id="pull" type="button" style="flex:1">拉把手</button><button class="btn" id="new" type="button">换一个箱子</button></div>
-    <h2>难度</h2><div id="lvl"></div><p class="dim" id="best"></p>
-    <h2>怎么开</h2>
-    <p class="dim" style="margin:0">按提示的方向慢慢转。经过正确的数字时，会有一声更沉的「咔」，听诊器也会跳一下。停在那里，再往反方向转，这一位就锁住了。最后一位找到后，直接拉把手。</p>
-    <p class="dim">可以拖转盘、滚滚轮，或按 ← → 一格一格走。没开声音也能看波形开锁。</p>
-    <h2>战利品 <span id="got"></span></h2><div class="shelf" id="shelf"></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="useDust" type="button" hidden></button><button class="btn" id="useDrill" type="button" hidden></button></div>
+    <nav id="tabs"></nav>
+    <section data-tab="free" data-name="开锁">
+      <h2>锁</h2><div id="kind"></div><h2>难度</h2><div id="lvl"></div><p class="dim" id="best"></p>
+      <h2>怎么开</h2><p class="dim" style="margin:0" id="howto"></p>
+      <h2>每日一箱</h2><button class="btn" id="daily" type="button" style="width:100%"></button>
+    </section>
+    <section data-tab="job" data-name="任务"><p class="dim" style="margin-top:14px">保安会来回巡逻。他走到门口时，停手别出声。警觉满了就失败。</p><p><button class="btn" id="quit" type="button" hidden>撤退</button></p><div id="jobs"></div></section>
+    <section data-tab="tool" data-name="工具"><h2>现金 $<span id="cash"></span></h2><div id="shop"></div><p class="dim">开箱子和做任务都能赚钱。</p></section>
+    <section data-tab="got" data-name="藏品"><h2>战利品 <span id="got"></span></h2><div class="shelf" id="shelf"></div><div id="badges"></div></section>
   </aside>
 </main>
 <script src="../../js/toy.js"></script>
@@ -79,14 +91,16 @@ const $ = id => document.getElementById(id), KEY = 'gs-safe';
 const LOOT = [
   ['🪙', '一枚旧硬币', '1957 年的一仙。箱子比它贵多了。'], ['🦆', '橡皮鸭', '它一直在黑暗里等人。'], ['📜', '藏宝图', '画的就是这个保险箱。'], ['💎', '蓝钻石', '标签还在：玻璃，RM 12.90。'],
   ['🍜', '一包快熟面', '应急用。看来主人很懂。'], ['🔑', '备用钥匙', '这个保险箱的。'], ['🧸', '小熊', '背后绣着名字，已经看不清了。'], ['🧱', '一块金砖', '沉甸甸的，是真的。'],
-  ['💌', '没寄出的信', '只写了「见字如面」四个字。'], ['🗝️', '更小的保险箱钥匙', '那个保险箱在哪里呢？'], ['🥚', '一颗蛋', '还是温的。'], ['🎂', '生日蛋糕', '蜡烛自己亮了。祝你生日快乐。']
+  ['💌', '没寄出的信', '只写了「见字如面」四个字。'], ['🗝️', '更小的保险箱钥匙', '那个保险箱在哪里呢？'], ['🥚', '一颗蛋', '还是温的。'], ['🎂', '生日蛋糕', '蜡烛自己亮了。祝你生日快乐。'],
+  ['🎲', '一颗骰子', '六面都是六。'], ['📼', '录像带', '标签写着「千万别看」。'], ['🧦', '一只袜子', '另一只在洗衣机后面。'], ['🪩', '迪斯科球', '灯一照，满屋子都是星星。'], ['🧂', '半罐盐', '有人很怕菜没味道。'], ['📸', '老照片', '照片里的人正看着你。'],
+  ['🪆', '套娃', '最小的那个不见了。'], ['🏆', '奖杯', '「最佳守门员」，刻的是保安的名字。'], ['🧭', '指南针', '一直指着厨房。'], ['🎻', '小提琴', '少一根弦，声音还是很好听。'], ['🦕', '恐龙牙齿', '也可能是一块石头。'], ['👑', '王冠', '纸做的，不过戴上很合适。']
 ];
 const LEVELS = [
   { id: 'easy', name: '练习', n: 3, near: true, loud: 1, tol: 2, decoy: 0, note: '接近时会提醒你。' },
   { id: 'mid', name: '标准', n: 3, loud: .8, tol: 1, decoy: 0, note: '三位数，只能靠听。' },
   { id: 'hard', name: '高手', n: 4, loud: .5, tol: 1, decoy: 3, reset: true, note: '四位数，有假声；停错地方再反转，从头来。' }
 ];
-const S = Toy.load(KEY, { lvl: 'easy', got: [], best: {}, opened: 0 });
+const S = Toy.load(KEY, { lvl: 'easy', got: [], best: {}, opened: 0, kind: 'dial', cash: 150, tools: [], kit: {}, jobs: {}, daily: {}, hards: [], badges: [] });
 const persist = () => Toy.save(KEY, S), mod = (a, n) => ((a % n) + n) % n, gap = (a, b) => { const d = mod(a - b, 100); return Math.min(d, 100 - d); };
 
 /* ---------- 画转盘 ---------- */
@@ -98,21 +112,24 @@ $('rivets').innerHTML = [[100, 96], [500, 96], [100, 488], [500, 488]].map(([x, 
 
 /* ---------- 锁 ----------
    pos 是转盘读数（不取余）；dir：+1 读数变大，也就是转盘逆时针转；−1 是顺时针。 */
-let L, code, decoys, stage, pos = 0, num = 0, dir = 0, run = 0, found = false, start = 0, open = false, busy = false;
+let L, code, decoys, stage, pos = 0, num = 0, dir = 0, run = 0, found = false, start = 0, open = false, busy = false, kind = 'dial', seedFn = null;
+const rand = () => seedFn ? seedFn() : Math.random();
 const need = () => stage % 2 ? 1 : -1, dirName = d => d > 0 ? '逆时针' : '顺时针';
 function fresh() {
-  code = []; while (code.length < L.n) { const v = Math.random() * 100 | 0; if ([...code, mod(num, 100)].every(c => gap(c, v) >= 12)) code.push(v); }
-  decoys = []; while (decoys.length < L.decoy) { const v = Math.random() * 100 | 0; if ([...code, ...decoys].every(c => gap(c, v) >= 6)) decoys.push(v); }
+  start = 0; open = false; $('safe').classList.remove('open'); if (kind !== 'dial') { alt(); seedFn = null; draw(); return; } dress();
+  code = []; while (code.length < L.n) { const v = rand() * 100 | 0; if ([...code, mod(num, 100)].every(c => gap(c, v) >= 12)) code.push(v); }
+  decoys = []; while (decoys.length < L.decoy) { const v = rand() * 100 | 0; if ([...code, ...decoys].every(c => gap(c, v) >= 6)) decoys.push(v); }
   stage = 0; dir = 0; run = 0; found = false; start = 0; open = false;
-  $('safe').classList.remove('open'); lamps(); say(`第 1 位：${dirName(-1)}慢慢转，听那一声更沉的「咔」。`);
+  seedFn = null; lamps(); say(`第 1 位：${dirName(-1)}慢慢转，听那一声更沉的「咔」。`);
 }
 const say = t => { $('msg').textContent = t; };
 function lamps() {
+  if (kind !== 'dial') { const n = kind === 'pad' ? 4 : N ? N.c.n : 5, on = i => open || (kind === 'pad' ? P && P.ok : N && N.p[i] && N.p[i].set); $('lamps').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${on(i) ? 'ok' : ''}">${kind === 'pad' ? (P && P.cur[i]) || '··' : on(i) ? '✓' : '··'}<small>${kind === 'pad' ? `第 ${i + 1} 位` : `${i + 1} 号`}</small></i>`).join(''); $('pull').disabled = busy; return; }
   $('lamps').innerHTML = code.map((c, i) => `<i class="${i < stage || open ? 'ok' : i === stage ? 'now' : ''}">${i < stage || open ? c : '··'}<small>${i % 2 ? '↺ 逆' : '↻ 顺'}</small></i>`).join('');
   $('pull').disabled = busy;
 }
 function move(to) {
-  if (open || busy) return;
+  if (open || busy || kind !== 'dial') return;
   pos = to; const n = Math.round(pos);
   while (num !== n) { const d = n > num ? 1 : -1; if (d !== dir) turned(d); num += d; run++; tick(mod(num, 100)); }
   draw();
@@ -131,8 +148,9 @@ function turned(d) {   // 换方向：刚才停的地方就是选中的数字
 function tick(n) {
   if (!start) start = performance.now();
   const good = dir === need(), hit = good && n === code[stage], fake = good && decoys.includes(n);
+  noiseMade(3.4); const loud = Math.min(1.15, L.loud * (has('amp') ? 1.6 : 1));
   if (hit) {
-    Toy.tone(170, { vol: .6 * L.loud, dur: .13, to: 95 }); Toy.noise({ f: 1100, q: 1.5, vol: .5 * L.loud, dur: .035 }); Toy.buzz(25); spike(L.loud); found = true;
+    Toy.tone(170, { vol: .6 * loud, dur: .13, to: 95 }); Toy.noise({ f: 1100, q: 1.5, vol: .5 * loud, dur: .035 }); Toy.buzz(25); spike(Math.min(1, loud)); found = true;
     if (L.near) say(stage < L.n - 1 ? `就是这里：${n}。停住，往${dirName(-need())}转。` : `就是这里：${n}。停住，拉把手。`);
   } else if (fake) { Toy.tone(240, { vol: .2, dur: .06, to: 170 }); Toy.noise({ f: 1700, vol: .22, dur: .02 }); spike(.3); }
   else {
@@ -144,41 +162,43 @@ function tick(n) {
 }
 function pull() {
   if (busy || open) return; Toy.init();
-  const ok = stage === L.n - 1 && dir === need() && gap(mod(num, 100), code[stage]) <= L.tol;
+  const ok = kind === 'pad' ? P.ok : kind === 'pin' ? N.at >= N.c.n : stage === L.n - 1 && dir === need() && gap(mod(num, 100), code[stage]) <= L.tol;
   if (!ok) {
     $('safe').classList.remove('jam'); void $('safe').offsetWidth; $('safe').classList.add('jam'); setTimeout(() => $('safe').classList.remove('jam'), 320);
     Toy.tone(95, { vol: .5, dur: .12 }); Toy.noise({ f: 480, vol: .4, dur: .07 }); Toy.buzz(40);
+    noiseMade(14); if (kind !== 'dial') { say(kind === 'pad' ? '拉不动。密码还不对。' : `拉不动。还有 ${N.c.n - N.at} 根弹子没固定。`); return; }
     say(stage < L.n - 1 ? `拉不动。还有 ${L.n - stage} 位没找到，现在找第 ${stage + 1} 位：${dirName(need())}。` : `拉不动。最后一位还没对准：${dirName(need())}转。`); return;
   }
   const sec = (performance.now() - start) / 1000; open = true; busy = true; lamps(); draw();
   [0, .09, .18].forEach((t, i) => { Toy.tone(120 - i * 14, { t, vol: .5, dur: .14 }); Toy.noise({ t, f: 800, vol: .35, dur: .05 }); });
   Toy.noise({ t: .45, f: 260, q: 6, vol: .22, dur: 1.1, atk: .25, to: 420 }); [523, 659, 784, 1047].forEach((f, i) => Toy.tone(f, { t: 1.3 + i * .11, type: 'triangle', vol: .16, dur: .6 }));
+  const more = opened(sec); if (more) { $('loot').innerHTML = '<b>🚪</b><strong>里面还有一道锁</strong>'; $('safe').classList.add('open'); say('开了，后面还有。'); persist(); afterOpen(); return; }
   const left = LOOT.map((_, i) => i).filter(i => !S.got.includes(i)), pool = left.length ? left : LOOT.map((_, i) => i), k = pool[Math.random() * pool.length | 0], isNew = !S.got.includes(k);
-  if (isNew) S.got.push(k); S.opened++; const old = S.best[L.id], rec = !old || sec < old; if (rec) S.best[L.id] = +sec.toFixed(1); persist();
+  if (isNew) S.got.push(k); S.opened++; if (S.got.length === LOOT.length) award('loot'); const bk = (kind === 'dial' ? '' : kind) + L.id, old = S.best[bk], rec = !old || sec < old; if (rec) S.best[bk] = +sec.toFixed(1); persist();
   $('loot').innerHTML = `<b>${LOOT[k][0]}</b><strong>${LOOT[k][1]}</strong><span>${LOOT[k][2]}</span>`; $('safe').classList.add('open');
-  say(`开了！用了 ${sec.toFixed(1)} 秒${rec && old ? '，新纪录' : ''}。${isNew ? '战利品放上架子了。' : '这件你已经有了。'}`); shelf();
+  say(`开了！用了 ${sec.toFixed(1)} 秒${rec && old ? '，新纪录' : ''}。${isNew ? '战利品放上架子了。' : '这件你已经有了。'}`); shelf(); afterOpen();
   setTimeout(() => { if (!open) return; busy = false; lamps(); $('pull').disabled = true; }, 1600);
 }
-function shelf() { $('shelf').innerHTML = LOOT.map((l, i) => S.got.includes(i) ? `<span title="${l[1]}">${l[0]}</span>` : '<span>?</span>').join(''); $('got').textContent = `${S.got.length} / ${LOOT.length}`; $('best').textContent = L.note + (S.best[L.id] ? ` 最快 ${S.best[L.id]} 秒。` : ''); }
+function shelf() { $('shelf').innerHTML = LOOT.map((l, i) => S.got.includes(i) ? `<span title="${l[1]}">${l[0]}</span>` : '<span>?</span>').join(''); $('got').textContent = `${S.got.length} / ${LOOT.length}`; $('best').textContent = (kind === 'dial' ? L.note : { pad: { easy: '数字 1 到 6，不重复，9 次机会。', mid: '数字 0 到 9，不重复，8 次机会。', hard: '数字可能重复，8 次机会。' }, pin: { easy: '四根弹子，慢慢来。', mid: '五根弹子，缺口更窄。', hard: '六根弹子，顶过头会震掉已经固定的。' } }[kind][L.id]) + (b => b ? ` 最快 ${b} 秒。` : '')(S.best[(kind === 'dial' ? '' : kind) + L.id]); }
 function draw() { $('dial').setAttribute('transform', `rotate(${(-pos * 3.6).toFixed(2)} 300 258)`); }
 
 /* ---------- 手 ---------- */
 let grab = null;
 const angle = e => { const r = $('safe').getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height * .43, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-$('dial').addEventListener('pointerdown', e => { if (e.button || grab || open) return; e.preventDefault(); Toy.init(); grab = { id: e.pointerId, a: angle(e) }; $('dial').classList.add('held'); $('dial').setPointerCapture(e.pointerId); $('dial').focus({ preventScroll: true }); });
+$('dial').addEventListener('pointerdown', e => { if (e.button || grab || open || kind !== 'dial') return; e.preventDefault(); Toy.init(); grab = { id: e.pointerId, a: angle(e) }; $('dial').classList.add('held'); $('dial').setPointerCapture(e.pointerId); $('dial').focus({ preventScroll: true }); });
 $('dial').addEventListener('pointermove', e => { if (!grab || e.pointerId !== grab.id) return; const a = angle(e), d = mod(a - grab.a + 180, 360) - 180; grab.a = a; move(pos - d / 3.6); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('dial').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; grab = null; $('dial').classList.remove('held'); move(Math.round(pos)); }));
 let wheel = 0;
-$('safe').addEventListener('wheel', e => { e.preventDefault(); if (grab) return; Toy.init(); wheel += (e.deltaMode ? e.deltaY * 25 : e.deltaY) / 25; const n = Math.trunc(wheel); if (n) { wheel -= n; move(Math.round(pos) + Math.max(-4, Math.min(4, n))); } }, { passive: false });
+$('safe').addEventListener('wheel', e => { e.preventDefault(); if (grab || kind !== 'dial') return; Toy.init(); wheel += (e.deltaMode ? e.deltaY * 25 : e.deltaY) / 25; const n = Math.trunc(wheel); if (n) { wheel -= n; move(Math.round(pos) + Math.max(-4, Math.min(4, n))); } }, { passive: false });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || grab) return;
   const d = { ArrowRight: -1, ArrowUp: -1, ArrowLeft: 1, ArrowDown: 1 }[e.key];
-  if (d) { e.preventDefault(); Toy.init(); move(Math.round(pos) + d); }
-  else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button,a')) { e.preventDefault(); if (!e.repeat) pull(); }
+  if (d && kind === 'dial' && !e.target.matches('input')) { e.preventDefault(); Toy.init(); move(Math.round(pos) + d); }
+  else if ((e.key === 'Enter' && !(kind === 'pad' && P && !P.ok) || e.key === ' ') && !e.target.closest('button,a')) { e.preventDefault(); if (!e.repeat) pull(); }
 });
 $('wheel').addEventListener('click', pull); $('pull').onclick = pull;
 $('new').onclick = () => {
-  if (busy) return; Toy.init(); const was = open; if (was) { busy = true; $('safe').classList.remove('open'); Toy.noise({ t: 1.2, f: 300, vol: .5, dur: .12 }); Toy.tone(80, { t: 1.2, vol: .5, dur: .2 }); }
+  if (busy || J) return; daily = false; Toy.init(); const was = open; if (was) { busy = true; $('safe').classList.remove('open'); Toy.noise({ t: 1.2, f: 300, vol: .5, dur: .12 }); Toy.tone(80, { t: 1.2, vol: .5, dur: .2 }); }
   setTimeout(() => { busy = false; fresh(); }, was ? 1500 : 0);
 };
 
@@ -195,8 +215,16 @@ function scope(ts) {
   if (idle < 170) requestAnimationFrame(scope); else scoping = false;
 }
 
-Toy.muteButton($('mute'));
-Toy.seg($('lvl'), LEVELS, S.lvl, l => { L = l; busy = false; S.lvl = l.id; persist(); fresh(); shelf(); });
+Toy.muteButton($('mute')); Toy.tabs($('tabs'));
+function setKind(k, l, keep) { kind = k; L = l; busy = false; if (!keep) seedFn = null; fresh(); shelf(); if (typeof kitBtns === 'function') kitBtns(); }
+</script>
+<script src="heist.js"></script>
+<script>
+const LOCKS = [{ id: 'dial', name: '转盘锁' }, { id: 'pad', name: '电子锁' }, { id: 'pin', name: '弹子锁' }], lvlOf = () => LEVELS.find(l => l.id === S.lvl) || LEVELS[0];
+L = lvlOf();
+const quitJob = () => { if (J) endJob(); daily = false; };
+Toy.seg($('kind'), LOCKS, S.kind, k => { if (L) quitJob(); S.kind = k.id; persist(); setKind(k.id, lvlOf()); });
+Toy.seg($('lvl'), LEVELS, S.lvl, l => { quitJob(); S.lvl = l.id; persist(); setKind(S.kind, l); });
 addEventListener('resize', () => spike(.01)); draw(); spike(.01);
 </script>
 </body>

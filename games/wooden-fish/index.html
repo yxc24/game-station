@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="../../css/game-mobile.css">
 <style>
 :root { --bg: #123431; --ink: #f1e9d6; --dim: #a9bdb2; --panel: #0e2927; --line: #2c4d48; --accent: #e0a63c; --on-accent: #23180a; }
-.stage { background: radial-gradient(circle at 50% 40%, #2d6159 0, #1b4640 38%, #123431 72%); cursor: pointer; touch-action: manipulation; }
+.stage { background: radial-gradient(circle at 50% 40%, var(--s1) 0, var(--s2) 38%, var(--s3) 72%); cursor: pointer; touch-action: manipulation; }
 .stage::before { /* 月洞窗 */
   content: ""; position: absolute; left: 50%; top: 45%; width: min(74vh, 62%); aspect-ratio: 1; transform: translate(-50%, -50%);
-  border-radius: 50%; background: radial-gradient(circle at 50% 45%, #f0dca6 0, #dcbc7b 55%, #b98d50 100%); box-shadow: 0 0 0 12px #0c2422, 0 0 0 15px #3b615a; opacity: .92; transition: box-shadow 1.2s, opacity 1.2s;
+  border-radius: 50%; background: radial-gradient(circle at 50% 45%, var(--v1) 0, var(--v2) 55%, var(--v3) 100%); box-shadow: 0 0 0 12px #0c2422, 0 0 0 15px #3b615a; opacity: .92; transition: box-shadow 1.2s, opacity 1.2s;
 }
 .zen .stage::before { opacity: 1; box-shadow: 0 0 0 12px #0c2422, 0 0 0 15px #e0a63c, 0 0 90px 30px rgba(240, 205, 130, .38); }
 #art { position: relative; width: 100%; height: 100%; max-width: 860px; overflow: visible; }
@@ -30,12 +30,24 @@
 .count b { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
 .beads { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 14px; }
 .beads i { display: block; height: 100%; background: var(--accent); width: 0; }
+#view { position: absolute; left: 50%; top: 45%; width: min(74vh, 62%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; }
+.breathing .stage::before, .breathing #view { animation: breathe 12s ease-in-out infinite; } @keyframes breathe { 0%, 100% { transform: translate(-50%, -50%) scale(.84); } 33%, 50% { transform: translate(-50%, -50%) scale(1.07); } }
+#breathTxt { position: absolute; left: 0; right: 0; top: 13%; text-align: center; font-size: 34px; font-weight: 700; color: #5a1f12; pointer-events: none; }
+#track { position: absolute; left: 14px; right: 14px; top: 56px; width: calc(100% - 28px); height: 96px; z-index: 3; }
+.sway { animation: sway 5s ease-in-out infinite; } @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } } .spin { animation: spin 90s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } .blink { animation: blink 3.4s ease-in-out infinite; } @keyframes blink { 50% { opacity: .55; } }
+#monk { transform-box: fill-box; transform-origin: 50% 100%; } #monk.nod { animation: nod .4s; } @keyframes nod { 40% { transform: rotate(-3deg) scaleY(.97); } }
+.good { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.4; } .good small { display: block; color: var(--dim); font-size: 13px; } .good .btn { min-width: 76px; font-variant-numeric: tabular-nums; }
+#chart { display: flex; align-items: flex-end; gap: 4px; height: 84px; border-bottom: 1px solid var(--line); } #chart i { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; }
+#lotBox { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: rgba(9, 22, 20, .72); cursor: pointer; } #lotBox svg { height: min(56%, 360px); overflow: visible; }
+#tube { transform-box: fill-box; transform-origin: 50% 100%; } #tube.shake { animation: rattle .26s; } @keyframes rattle { 20%, 60% { transform: rotate(-9deg); } 40%, 80% { transform: rotate(9deg); } } #slip { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .45s; }
+.paper { background: #f3dfb0; color: #4a1f12; padding: 16px 18px; border-radius: 3px; border-top: 6px solid #a8321f; margin-top: 14px; } .paper p { font: 700 21px/1.6 "Kaiti SC", KaiTi, "Songti SC", serif; margin: 8px 0; } .paper small { font-size: 14px; }
 </style>
 </head>
 <body>
 <a class="back" href="../../index.html">← Game Station</a>
 <main class="toy">
   <section class="stage" id="stage" aria-label="木鱼，点击敲打">
+    <canvas id="view"></canvas><div id="breathTxt"></div>
     <svg id="art" viewBox="0 0 760 520" role="img" aria-label="木鱼、香炉和铜磬">
       <defs>
         <radialGradient id="gBody" cx=".4" cy=".25" r=".85"><stop offset="0" stop-color="var(--w1)"/><stop offset=".5" stop-color="var(--w2)"/><stop offset="1" stop-color="var(--w3)"/></radialGradient>
@@ -46,6 +58,7 @@
         <filter id="smk" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
         <clipPath id="cBody"><path d="M176 316c0-112 88-172 204-172s204 60 204 172c0 72-78 108-204 108s-204-36-204-108z"/></clipPath>
       </defs>
+      <g id="dBack"></g>
       <!-- 案几 -->
       <rect x="-1200" y="424" width="3200" height="36" fill="#74402a"/><rect x="-1200" y="459" width="3200" height="700" fill="url(#gTable)"/><rect x="-1200" y="458" width="3200" height="3" fill="#a5674a" opacity=".6"/>
       <!-- 香炉 -->
@@ -57,6 +70,7 @@
         <path d="M32 366h94l-7 40c-3 17-19 26-40 26s-37-9-40-26z" fill="url(#gBrass)"/><rect x="26" y="357" width="106" height="13" rx="6" fill="url(#gBrass)"/>
         <path d="M46 428l-8 12M112 428l8 12" stroke="#7a5618" stroke-width="8" stroke-linecap="round"/><path d="M58 392q10-13 21 0t21 0" fill="none" stroke="#6b4712" stroke-width="3"/>
       </g>
+      <g id="dMid"></g>
       <!-- 坐垫 -->
       <ellipse cx="380" cy="452" rx="232" ry="16" fill="#1c0a04" opacity=".55"/>
       <path d="M172 424c0-22 28-30 208-30s208 8 208 30-24 34-208 34-208-12-208-34z" fill="url(#gCush)"/>
@@ -82,33 +96,52 @@
         <ellipse cx="676" cy="438" rx="62" ry="9" fill="#1c0a04" opacity=".5"/><path d="M630 424q46 20 92 0l6 12q-52 20-104 0z" fill="#8d2a22"/>
         <path d="M614 358h124c0 48-22 72-62 72s-62-24-62-72z" fill="url(#gBrass)"/><ellipse cx="676" cy="358" rx="62" ry="13" fill="#5a3c0e"/><ellipse cx="676" cy="358" rx="62" ry="13" fill="none" stroke="#f3d68a" stroke-width="4"/>
       </g>
+      <g id="dFront"></g>
       <!-- 木槌 -->
       <g id="mallet"><path d="M704 68L470 144" stroke="#3d1d0d" stroke-width="13" stroke-linecap="round"/><path d="M702 65L470 141" stroke="#96592f" stroke-width="6" stroke-linecap="round"/>
         <ellipse cx="462" cy="147" rx="32" ry="24" fill="#6d3518" transform="rotate(-18 462 147)"/><ellipse cx="454" cy="138" rx="15" ry="7" fill="#c98a55" opacity=".7" transform="rotate(-18 454 138)"/></g>
     </svg>
+    <canvas id="track" hidden></canvas>
+    <div id="lotBox" hidden><svg viewBox="0 0 160 260" aria-hidden="true"><g id="tube"><g id="slip"><rect x="76" y="34" width="10" height="150" rx="2" fill="#e9c883"/><rect x="76" y="34" width="10" height="26" fill="#a8321f"/></g><path d="M52 46h9v120h-9zM64 56h8v120h-8zM92 42h9v120h-9zM104 58h8v120h-8z" fill="#d8b36a"/><path d="M36 92h88l-6 150q-38 14-76 0z" fill="#7c2f1c"/><path d="M36 92q44 16 88 0" fill="none" stroke="#c98a55" stroke-width="4"/><text x="80" y="188" text-anchor="middle" font-size="44" font-family="'Kaiti SC',KaiTi,serif" font-weight="700" fill="#f0cf7c">签</text></g></svg></div>
   </section>
   <aside class="panel">
     <div class="head"><h1>木鱼</h1><button class="btn" id="mute" type="button"></button></div>
-    <div class="count"><b id="n">0</b><span class="dim">累计 <span id="total">0</span></span></div>
-    <div class="beads" title="念珠：108 下一圈"><i id="bead"></i></div>
-    <p class="dim" id="state">点木鱼或按空格。敲得稳，会入定。</p>
-
-    <h2>自己敲，还是让它敲</h2>
-    <div class="row"><button class="btn" id="auto" type="button" aria-pressed="false">自动敲</button><button class="btn" id="burn" type="button">点一炷香（3 分钟）</button></div>
-    <label class="slide">速度 <input type="range" id="bpm" min="30" max="180" step="2"><output id="bpmV"></output></label>
-
-    <h2>材质</h2><div id="mat"></div>
-    <h2>每敲一下</h2><div id="say"></div>
-    <p><input type="text" id="own" maxlength="12" placeholder="自己写一句，比如：论文 +1" aria-label="自己写一句" hidden></p>
+    <nav id="tabs"></nav>
+    <section data-tab="hit" data-name="敲">
+      <div class="count"><b id="n">0</b><span class="dim">累计 <span id="total">0</span></span></div>
+      <div class="beads" title="念珠：108 下一圈"><i id="bead"></i></div>
+      <p class="dim" id="state" aria-live="polite">点木鱼或按空格。敲得稳，会入定。</p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="auto" type="button" aria-pressed="false">自动敲</button><button class="btn" id="breath" type="button" aria-pressed="false">呼吸引导</button></div>
+      <label class="slide">速度 <input type="range" id="bpm" min="30" max="180" step="2"><output id="bpmV"></output></label>
+      <h2>点一炷香</h2><div id="long"></div><p><button class="btn" id="burn" type="button"></button></p>
+      <h2>材质</h2><div id="mat"></div><p class="dim">敲中间声音沉，敲两边声音高。</p>
+      <h2>每敲一下</h2><div id="say"></div>
+      <p><input type="text" id="own" maxlength="12" placeholder="自己写一句，比如：论文 +1" aria-label="自己写一句" hidden></p>
+    </section>
+    <section data-tab="song" data-name="跟敲">
+      <h2>选一首</h2><div id="songs"></div><p class="dim" id="songBest"></p>
+      <p><button class="btn main" id="goSong" type="button" style="width:100%">开始跟敲</button></p>
+      <p id="songOut" aria-live="polite"></p>
+      <p class="dim">圆点移到圈里时敲下去。「鱼」敲木鱼：点画面或按空格。「磬」敲铜磬：点铜磬或按 K。</p>
+    </section>
+    <section data-tab="lots" data-name="求签"><p class="dim" style="margin-top:16px">每天第一支不用功德。</p><p><button class="btn main" id="draw" type="button" style="width:100%"></button></p><div id="lot" aria-live="polite"></div></section>
+    <section data-tab="room" data-name="布置">
+      <h2>窗外</h2><div id="scene"></div><h2>环境声</h2><div id="amb"></div>
+      <h2>用功德请 <span id="purse"></span></h2><div id="shop"></div>
+    </section>
+    <section data-tab="badge" data-name="记录">
+      <div class="stats"><div><b id="streak">0</b><span>连续天数</span></div><div><b id="avg">0</b><span>平均每天</span></div><div><b id="bestDay">0</b><span>最多一天</span></div></div>
+      <h2>最近 14 天</h2><div id="chart"></div><div id="badges"></div>
+    </section>
   </aside>
 </main>
 <script src="../../js/toy.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const KEY = 'gs-wooden-fish', LAP = 108, BURN = 180;
+const KEY = 'gs-wooden-fish', LAP = 108; let BURN = 180;
 const today = () => new Date().toLocaleDateString('sv');
-const S = Toy.load(KEY, { total: 0, day: '', n: 0, mat: 'camphor', say: 'merit', own: '', bpm: 72 });
+const S = Toy.load(KEY, { total: 0, day: '', n: 0, mat: 'camphor', say: 'merit', own: '', bpm: 72, mins: 3, badges: [] });
 if (S.day !== today()) { S.day = today(); S.n = 0; }
 
 // 鱼鳞
@@ -122,11 +155,14 @@ const MATS = [
   { id: 'bamboo', name: '竹', color: '#b9b25a', c: ['#e4dd92', '#aca54a', '#5d5a1c', '#535016'], shine: .3, f: 690, parts: [[1, .65, .07], [2.7, .3, .035]], knock: 2600 },
   { id: 'jade', name: '玉', color: '#5fae8b', c: ['#d3f3dc', '#63b38f', '#1e5f4c', '#1c5a47'], shine: .75, f: 1180, parts: [[1, .4, .5], [2.76, .16, .28], [5.4, .06, .12]], knock: 5200 },
   { id: 'brass', name: '黄铜', color: '#d4a640', c: ['#ffe9a6', '#c8952f', '#6c4510', '#5d3a0b'], shine: .8, f: 620, parts: [[1, .3, 1.1], [2.02, .18, .8], [3.01, .13, .5], [4.9, .07, .25]], knock: 4200 },
-  { id: 'duck', name: '橡皮', color: '#ffd23d', c: ['#fff1a0', '#ffcf33', '#cc8a00', '#b87500'], shine: .6, squeak: true }
+  { id: 'duck', name: '橡皮', color: '#ffd23d', c: ['#fff1a0', '#ffcf33', '#cc8a00', '#b87500'], shine: .6, squeak: true },
+  { id: 'clay', name: '陶', color: '#b9a48c', c: ['#dccbb4', '#a98f75', '#5d4a3a', '#4e3d2f'], shine: .2, f: 520, parts: [[1, .5, .22], [1.51, .25, .14], [3.2, .1, .05]], knock: 3000 },
+  { id: 'melon', name: '西瓜', color: '#3f8f3a', c: ['#8fd06a', '#2f7d34', '#0f3d18', '#0c3314'], shine: .4, f: 165, parts: [[1, 1, .16], [1.9, .3, .07]], knock: 700 },
+  { id: 'bit', name: '像素', color: '#6b5cff', c: ['#b7afff', '#6250f0', '#241a7a', '#1b125e'], shine: .2, f: 392, parts: [[1, .16, .09], [1.5, .1, .05]], knock: 0, wave: 'square' }
 ];
 const SAYS = [{ id: 'merit', name: '功德 +1' }, { id: 'worry', name: '烦恼 −1' }, { id: 'wage', name: '工资 +1' }, { id: 'hair', name: '头发 +1' }, { id: 'own', name: '自己写' }];
 let mat = MATS[0], saveT = 0;
-Toy.muteButton($('mute'));
+Toy.muteButton($('mute')); Toy.tabs($('tabs'), id => { if (id === 'badge' && window.ready2) chart(); if (id === 'room' && window.ready2) shop(); });
 Toy.seg($('mat'), MATS, S.mat, m => {
   mat = m; S.mat = m.id; persist();
   m.c.forEach((v, i) => $('art').style.setProperty('--w' + (i + 1), v)); $('art').style.setProperty('--shine', m.shine);
@@ -137,11 +173,11 @@ $('own').value = S.own; $('own').oninput = () => { S.own = $('own').value; persi
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => Toy.save(KEY, S), 250); }
 addEventListener('pagehide', () => Toy.save(KEY, S));
 
-function sound(v) {
+function sound(v, side = 0) {
   if (mat.squeak) { Toy.tone(700, { type: 'square', vol: .1 * v, dur: .09, to: 1500 }); Toy.tone(1300, { t: .1, type: 'square', vol: .07 * v, dur: .1, to: 760 }); return; }
-  const f = mat.f * (1 + (Math.random() - .5) * .012);
-  mat.parts.forEach(([r, a, d]) => Toy.tone(f * r * 1.06, { vol: a * v, dur: d, to: f * r, glide: .02 }));
-  Toy.noise({ f: mat.knock, q: .9, vol: .3 * v, dur: .018 });
+  const f = mat.f * (1 + (Math.random() - .5) * .012 + side * .22);
+  mat.parts.forEach(([r, a, d]) => Toy.tone(f * r * 1.06, { vol: a * v, dur: d, to: f * r, glide: .02, type: mat.wave || 'sine' }));
+  if (mat.knock) Toy.noise({ f: mat.knock, q: .9, vol: .3 * v, dur: .018 });
 }
 function ring(vol = .32) {
   [[1, 1, 5], [1.006, .7, 5], [2.72, .45, 3.2], [5.1, .2, 1.6], [8.1, .08, .7]].forEach(([r, a, d]) => Toy.tone(294 * r, { vol: vol * a, dur: d, atk: .004 }));
@@ -151,10 +187,11 @@ function ring(vol = .32) {
 function replay(el, cls) { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
 
 /* ---------- 敲 ---------- */
-let gaps = [], last = 0, zen = false, upT = 0;
-function hit(byHand) {
+let gaps = [], last = 0, zen = false, upT = 0, zenAt = 0;
+function hit(byHand, side = 0) {
   const now = performance.now();
-  if (byHand) {
+  if (byHand && game) judge(false);
+  else if (byHand) {
     const g = now - last; last = now;
     if (g > 2600) gaps = []; else gaps = [...gaps, g].slice(-8);
     const avg = gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1), off = Math.max(0, ...gaps.map(x => Math.abs(x - avg) / avg));
@@ -162,8 +199,9 @@ function hit(byHand) {
     if (gaps.length >= 3) $('state').textContent = `每分钟 ${Math.round(60000 / avg)} 下，` + (zen ? '入定了，每下算两下。' : off < .16 ? '很稳，继续。' : '忽快忽慢，慢慢来。');
   }
   const add = zen && byHand ? 2 : 1;
-  const before = Math.floor(S.n / LAP); S.n += add; S.total += add;
-  sound(byHand ? 1 : .8); Toy.buzz(12);
+  const before = Math.floor(S.n / LAP); S.n += add; S.total += add; note1(add); award('first');
+  if (zen && now - zenAt > 60000) award('zen60');
+  sound(byHand ? 1 : .8, side); Toy.buzz(12);
   $('mallet').classList.add('down'); clearTimeout(upT); upT = setTimeout(() => $('mallet').classList.remove('down'), 70);
   replay($('fish'), 'hit'); float(add);
   if (Math.floor(S.n / LAP) > before) setTimeout(() => { ring(); $('state').textContent = `敲满 ${Math.floor(S.n / LAP)} 圈念珠了。`; }, 260);
@@ -177,7 +215,7 @@ function float(add) {
   $('stage').append(el); setTimeout(() => el.remove(), 1250);
   const all = $('stage').querySelectorAll('.float'); if (all.length > 10) all[0].remove();
 }
-function setZen(v) { if (v === zen) return; zen = v; document.body.classList.toggle('zen', v); if (v) ring(.18); }
+function setZen(v) { if (v === zen) return; zen = v; document.body.classList.toggle('zen', v); if (v) { zenAt = performance.now(); award('zen'); ring(.18); } }
 function paint() { $('n').textContent = S.n; $('total').textContent = S.total; $('bead').style.width = (S.n % LAP) / LAP * 100 + '%'; }
 setInterval(() => {   // 停手就出定；过了零点换新的一天
   if (last && performance.now() - last > 2600) { last = 0; gaps = []; setZen(false); }
@@ -185,10 +223,11 @@ setInterval(() => {   // 停手就出定；过了零点换新的一天
 }, 500);
 
 const inBowl = e => e.target.closest('#bowl');
-$('stage').addEventListener('pointerdown', e => { if (e.button) return; Toy.init(); inBowl(e) ? ring() : hit(true); });
+$('stage').addEventListener('pointerdown', e => { if (e.button) return; Toy.init(); if (inBowl(e)) { ring(); if (game) judge(true); return; } if (e.target.closest('#cat')) { meow(); return; } if (e.target.closest('#chime')) { chime(); return; } const b = $('fish').getBoundingClientRect(); hit(true, Math.min(1, Math.abs(e.clientX - b.left - b.width / 2) / (b.width / 2))); });
 document.addEventListener('keydown', e => {
   if (e.target.matches('input[type=text]') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (inBowl(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) ring(); return; }
+  if (inBowl(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) { ring(); if (game) judge(true); } return; }
+  if (e.code === 'KeyK') { if (!e.repeat) { ring(); if (game) judge(true); } return; }
   if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) hit(true); }
 });
 
@@ -205,17 +244,18 @@ $('bpm').value = S.bpm; const bpmTxt = () => { $('bpmV').textContent = S.bpm + '
 $('bpm').oninput = () => { S.bpm = +$('bpm').value; bpmTxt(); persist(); }; bpmTxt();
 
 /* ---------- 一炷香 ---------- */
-let burnEnd = 0, endT = 0, raf = 0;
+let nextBurn = 0, burnEnd = 0, endT = 0, raf = 0;
 function burn(on) {
+  if (nextBurn) { BURN = nextBurn; nextBurn = 0; }
   clearTimeout(endT); burnEnd = on ? Date.now() + BURN * 1000 : 0;
-  if (on) { Toy.noise({ f: 4000, vol: .12, dur: .5, atk: .05 }); endT = setTimeout(() => { burn(false); ring(); $('state').textContent = '香燃尽了。'; }, BURN * 1000); }
+  if (on) { Toy.noise({ f: 4000, vol: .12, dur: .5, atk: .05 }); endT = setTimeout(() => { burn(false); ring(); award('incense'); $('state').textContent = '香燃尽了。'; }, BURN * 1000); }
   cancelAnimationFrame(raf); drawBurn(performance.now());
 }
 function drawBurn(ts) {
   const left = Math.max(0, (burnEnd - Date.now()) / 1000), lit = burnEnd > 0 && left > 0, h = lit ? 14 + 106 * left / BURN : 120, y = 370 - h;
   $('stickBody').setAttribute('y', y); $('stickBody').setAttribute('height', h); $('ember').setAttribute('cy', y); $('ember').setAttribute('opacity', lit ? 1 : 0);
   const sec = Math.ceil(left);
-  $('burn').textContent = lit ? `灭香（还剩 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}）` : '点一炷香（3 分钟）';
+  $('burn').textContent = lit ? `灭香（还剩 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}）` : '点香';
   [['smoke1', 0, 26], ['smoke2', 2, 17]].forEach(([id, ph, amp]) => {
     let d = `M79 ${y}`;
     for (let k = 1; k <= 22; k++) d += `L${(79 + ph * k * .6 + Math.sin(k * .42 - ts / 900 + ph) * amp * (k / 22) ** 1.5).toFixed(1)} ${(y - k * 11).toFixed(1)}`;
@@ -224,8 +264,10 @@ function drawBurn(ts) {
   if (lit) raf = requestAnimationFrame(drawBurn);
 }
 $('burn').onclick = () => { Toy.init(); burn(!burnEnd); };
+Toy.seg($('long'), [1, 3, 10, 25].map(m => ({ id: 'm' + m, name: m + ' 分钟', m })), 'm' + S.mins, o => { S.mins = o.m; if (!burnEnd) BURN = o.m * 60; else { $('state').textContent = '这炷烧完，下一炷生效。'; nextBurn = o.m * 60; } persist(); });
 paint(); drawBurn(0);
 </script>
+<script src="temple.js"></script><script>window.ready2 = true;</script>
 <script src="../../js/bgm.js" data-track="wooden-fish"></script>
 </body>
 </html>

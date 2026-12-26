@@ -30,6 +30,8 @@
 .crate i { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #111 0 5%, var(--l1) 6% 22%, var(--l2) 23% 36%, var(--wax) 37%); }
 @media (max-height: 520px) and (orientation: landscape) { .crate { grid-template-columns: 1fr; } }
 .crate small { display: block; color: var(--dim); font-size: 12px; }
+#pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #pads button { min-height: 58px; border: 1px solid var(--line); border-radius: 8px; background: #2b1c12; color: #f3ebdf; padding: 4px; touch-action: none; } #pads small { display: block; opacity: .6; font-size: 12px; } #pads .on { background: var(--accent); }
+#cues { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } #cues .btn { padding: 6px 4px; font-variant-numeric: tabular-nums; } #qOpt { display: grid; gap: 8px; margin-top: 10px; } #now { font-variant-numeric: tabular-nums; min-height: 1.6em; } audio { width: 100%; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -50,7 +52,7 @@
         <circle cx="235" cy="240" r="213" fill="#2c160a" opacity=".55"/>
         <g font-family="system-ui, sans-serif" font-size="13" fill="#f0d9bd"><text x="540" y="470" text-anchor="middle" font-weight="600" id="speedTxt">33⅓</text></g>
         <circle cx="540" cy="428" r="22" fill="#2c160a" opacity=".5"/><circle cx="540" cy="426" r="19" fill="url(#knob)"/><g id="speedMark"><rect x="538" y="409" width="4" height="13" rx="2" fill="#a63a1e"/></g>
-        <circle cx="596" cy="428" r="7" id="lamp" fill="#4a1a10"/>
+        <circle cx="596" cy="428" r="7" id="lamp" fill="#4a1a10"/><rect x="592" y="204" width="38" height="176" rx="5" fill="#1d0f07" opacity=".8"/><g id="leds"></g>
       </svg>
       <div class="platter"></div><div class="dots" id="dots"></div>
       <div class="record" id="record"></div>
@@ -68,16 +70,32 @@
   </section>
   <aside class="panel">
     <div class="head"><h1>黑胶唱片机</h1><button class="btn" id="mute" type="button"></button></div>
-    <p class="dim" id="state" aria-live="polite">点「播放」，或者把唱臂拖到唱片上。</p>
-    <div class="row" style="margin-top:12px"><button class="btn main" id="play" type="button" style="flex:1">播放</button><button class="btn" id="speed" type="button">33 转</button></div>
-    <h2>唱片架</h2>
-    <div class="crate" id="crate"></div>
-    <p><label class="btn" style="width:100%;cursor:pointer" tabindex="0" id="ownLab">放自己的歌<input type="file" id="file" accept="audio/*" hidden></label></p>
-    <p class="dim">歌只在你的浏览器里播放，不会上传。</p>
-    <h2>调一调</h2>
-    <label class="slide">音高 <input type="range" id="pitch" min="-12" max="12" step="0.5" value="0"><output id="pitchV">0%</output></label>
-    <label class="slide">旧损 <input type="range" id="wear" min="0" max="100" value="35"><output id="wearV">35%</output></label>
-    <h2>搓碟</h2><p class="dim" style="margin:0">唱针落下后，按住唱片前后拖，声音会跟着手走。空格是播放和停止。</p>
+    <p class="dim" id="state" aria-live="polite"></p>
+    <div class="row" style="margin-top:10px"><button class="btn main" id="play" type="button" style="flex:1">播放</button><button class="btn" id="speed" type="button">33 转</button></div>
+    <p class="dim" id="now"></p>
+    <nav id="tabs" style="margin-top:4px"></nav>
+    <section data-tab="play" data-name="唱片">
+      <h2>唱片架</h2><div class="crate" id="crate"></div>
+      <p><label class="btn" style="width:100%;cursor:pointer" tabindex="0" id="ownLab">放自己的歌<input type="file" id="file" accept="audio/*" hidden></label></p>
+      <p class="dim">歌只在你的浏览器里播放，不会上传。</p>
+      <h2>放完之后</h2><div id="next"></div>
+      <h2>调一调</h2>
+      <label class="slide">音高 <input type="range" id="pitch" min="-12" max="12" step="0.5" value="0"><output id="pitchV">0%</output></label>
+      <label class="slide">旧损 <input type="range" id="wear" min="0" max="100" value="35"><output id="wearV">35%</output></label>
+      <p class="dim">唱针落下后，按住唱片前后拖就能搓碟。空格是播放和停止。</p>
+    </section>
+    <section data-tab="mix" data-name="混音">
+      <h2>手法</h2><div class="row"><button class="btn" id="rev" type="button" aria-pressed="false">倒放</button><button class="btn" id="spin" type="button">回转</button><button class="btn" id="brake" type="button">刹车</button></div>
+      <h2>循环</h2><div id="loop"></div>
+      <h2>标记点</h2><div id="cues"></div><p class="dim">第一次按记下位置，再按就跳回去。 <button class="btn" id="cueClr" type="button" style="min-height:32px">清掉</button></p>
+      <h2>鼓垫</h2><div id="pads"></div>
+      <h2>音色</h2>
+      <label class="slide">滤波 <input type="range" id="x_filt" min="-100" max="100" value="0"><output></output></label><label class="slide">回声 <input type="range" id="x_echo" min="0" max="100" value="0"><output></output></label>
+      <label class="slide">低音 <input type="range" id="x_low" min="-24" max="12" value="0"><output></output></label><label class="slide">高音 <input type="range" id="x_high" min="-24" max="12" value="0"><output></output></label><p><button class="btn" id="fxReset" type="button">全部归零</button></p>
+      <h2>录下来</h2><button class="btn" id="tape" type="button" aria-pressed="false">开始录音</button><div id="tapeOut" hidden><audio id="tapeA" controls></audio><p><a class="btn" id="tapeDl" style="color:inherit;text-decoration:none">存成文件</a></p></div>
+    </section>
+    <section data-tab="quiz" data-name="猜歌"><h2>猜是哪张唱片</h2><p class="dim" style="margin:0">五题，可能倒放、快放、慢放，或者隔着墙。答得越快分越高。<span id="qBest"></span></p><p><button class="btn main" id="qGo" type="button" style="width:100%">开始</button></p><p id="qMsg" aria-live="polite"></p><div id="qOpt"></div></section>
+    <section data-tab="badge" data-name="成就"><div id="badges"></div></section>
   </aside>
 </main>
 <script src="../../js/toy.js"></script>
@@ -91,12 +109,12 @@ const D = Math.hypot(CX - PX, CY - PY), BASE = Math.atan2(CY - PY, CX - PX);
 const angOf = r => BASE - Math.acos((ARM * ARM + D * D - r * r) / (2 * ARM * D));    // 唱针在半径 r 时唱臂的角度
 const radOf = a => Math.sqrt(ARM * ARM + D * D - 2 * ARM * D * Math.cos(BASE - a));
 const A_REST = angOf(R_REST), A_IN = angOf(R_IN), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const S = Toy.load('gs-turntable', { rec: 'bus', wear: 35, speed: 33 });
+const S = Toy.load('gs-turntable', { rec: 'bus', wear: 35, speed: 33, next: 'stop', badges: [] });
 const persist = () => Toy.save('gs-turntable', S);
 
 let node = null, hiss = null, wearGain = null, boot = null;       // 声音
 let rec = null, dur = 60, pos = 0, sent = null;                   // 当前唱片
-let motor = false, omega = 0, angle = 0;                          // omega：相对正常转速，1 = 33⅓
+let rev = false, brake = false, motor = false, omega = 0, angle = 0;                          // omega：相对正常转速，1 = 33⅓
 let arm = A_REST, armTo = null, needle = false, hold = null, after = null;
 
 /* ---------- 声音 ---------- */
@@ -106,7 +124,7 @@ function audio() {
     if (!ctx.audioWorklet) throw new Error('浏览器版本太旧，放不了唱片');
     await ctx.audioWorklet.addModule('platter.js');
     node = new AudioWorkletNode(ctx, 'platter', { numberOfInputs: 0, outputChannelCount: [2] });
-    node.connect(Toy.out);
+    wire(ctx);
     node.port.onmessage = ({ data }) => { if (needle && !dropping) pos = data.pos; if (data.end && needle && !hold) finish(); };
     // 底噪和爆豆声：循环播放，只有唱针落下且在转时才听得到
     const n = ctx.sampleRate * 7.3 | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
@@ -124,17 +142,22 @@ const say = t => { $('state').textContent = t; };
 /* ---------- 换唱片 ---------- */
 function choose(r) {
   if (rec === r) return;
+  if (quiz && r.id !== 'quiz') return;
   const wasPlaying = motor && (needle || after === 'drop'), first = !rec;
-  lift(); rec = r; pos = 0; const mine = ++job;
+  clearLoop(); lift(); rec = r; pos = 0; const mine = ++job;
   $('record').classList.add('away');
   setTimeout(() => { if (mine === job) { dress(r); $('record').classList.remove('away'); } }, first ? 0 : 300);
   document.querySelectorAll('.crate button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === r.id)));
   if (!r.file) { S.rec = r.id; persist(); }
-  if (!pressed.has(r)) { for (const k of pressed.keys()) if (pressed.size > 2) pressed.delete(k); pressed.set(r, r.file ? Promise.resolve(r.data) : pressRecord(r)); }
-  ready = pressed.get(r).then(d => { if (mine === job) dur = d.dur; return d; });
-  ready.catch(() => { pressed.delete(r); });
+  ready = getPress(r).then(d => { if (mine === job) { dur = d.dur; paintCues(); } return d; }); ready.catch(() => {});
+  setFx(); paintCues();
   if (first) return;
   if (wasPlaying) { after = null; setTimeout(() => { if (mine === job && motor) sendArm(R_OUT, 'drop'); }, 650); } else { armTo = A_REST; after = null; say(`换上了「${r.name}」。`); }
+}
+function getPress(r) {
+  if (r.file) return Promise.resolve(r.data);
+  if (!pressed.has(r)) { for (const k of pressed.keys()) if (pressed.size > 2) pressed.delete(k); const p = pressRecord(r); pressed.set(r, p); p.catch(() => pressed.delete(r)); }
+  return pressed.get(r);
 }
 function dress(r) {
   $('record').style.setProperty('--wax', r.wax);
@@ -177,14 +200,18 @@ async function drop() {      // 唱针落在当前位置
     if (!needle) { dropping = false; return; }
     tell({ pos: p, down: true }); dropping = false;
     Toy.tone(75, { vol: .35, dur: .13, to: 45 }); Toy.noise({ f: 900, vol: .16, dur: .05 });
-    say(motor ? `正在播放「${rec.name}」。` : '唱针放好了，点「播放」转起来，或者用手搓。');
+    if (loopLen) setLoop(); if (motor && !quiz) { award('first'); if (rec.id === 'own') award('own'); else if (!S.heard[rec.id]) { S.heard = { ...S.heard, [rec.id]: 1 }; persist(); if (RECORDS.every(r => S.heard[r.id])) award('all'); } }
+    say(quiz ? '仔细听…' : motor ? `正在播放「${rec.name}」。` : '唱针放好了，点「播放」转起来，或者用手搓。');
   } catch (e) { needle = dropping = false; motor = false; armTo = A_REST; paint(); say('放不出声音：' + (e.message || e)); }
 }
-function finish() { lift(); motor = false; armTo = A_REST; after = null; paint(); say('放完了。唱臂自己回去了。'); }
+function finish() {
+  if (quiz) { lift(); return; } award('end'); const i = RECORDS.indexOf(rec);
+  if (S.next !== 'stop' && i >= 0) { const r = S.next === 'same' ? rec : RECORDS[(i + 1) % RECORDS.length]; if (r === rec) sendArm(R_OUT, 'drop'); else choose(r); return; }
+  lift(); motor = false; armTo = A_REST; after = null; paint(); say('放完了。唱臂自己回去了。'); }
 
 /* ---------- 按钮 ---------- */
 function toggle() {
-  Toy.init(); motor = !motor;
+  if (quiz) return; Toy.init(); motor = !motor; brake = false;
   if (motor) { if (needle) say(`正在播放「${rec.name}」。`); else { say('唱臂过去了…'); audio().catch(() => {}); sendArm(R_OUT, 'drop'); } }
   else if (after === 'drop') { armTo = A_REST; after = null; say('停了。'); }
   else say('停了。唱针还在唱片上，再点一次接着放。');
@@ -208,7 +235,7 @@ const point = e => { const r = $('deck').getBoundingClientRect(); return [(e.cli
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 $('deck').addEventListener('pointerdown', e => {
   if (e.button || hold) return;
-  const [x, y] = point(e); Toy.init();
+  if (quiz) return; const [x, y] = point(e); Toy.init();
   if (e.target.closest('#arm')) { lift(); armTo = after = null; hold = { arm: true, id: e.pointerId, off: wrap(arm - Math.atan2(y - PY, x - PX)) }; }
   else if (Math.hypot(x - CX, y - CY) < 200) { hold = { id: e.pointerId, last: Math.atan2(y - CY, x - CX), t: performance.now(), v: 0, turn: 0 }; $('record').classList.add('held'); }
   else return;
@@ -233,10 +260,10 @@ let prev = performance.now();
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = clamp((ts - prev) / 1000, .001, .1); prev = ts;
-  const target = motor ? (S.speed === 33 ? 1 : 1.35) * (1 + pitch / 100) : 0;
+  const target = quiz ? (motor ? quiz.rate || 1 : 0) : motor ? (S.speed === 33 ? 1 : 1.35) * (1 + pitch / 100) * (rev ? -1 : 1) : 0;
   if (hold && !hold.arm) { hold.v += (hold.turn / dt / TURN - hold.v) * .6; hold.turn = 0; omega = hold.v; }
-  else { const k = (motor ? 1.6 : .9) * dt; omega += clamp(target - omega, -k * (Math.abs(omega) > 1.6 ? 5 : 1), k * (omega < -.2 ? 5 : 1)); angle += omega * TURN * dt; }
-  tell({ rate: omega });
+  else { const k = (motor ? rev || quiz ? 6 : 1.6 : brake ? 2.8 : .9) * dt; omega += clamp(target - omega, -k * (Math.abs(omega) > 1.6 ? 5 : 1), k * (omega < -.2 && !rev ? 5 : 1)); angle += omega * TURN * dt; }
+  tell({ rate: omega }); mixFrame(ts, dt);
   if (wearGain) wearGain.gain.setTargetAtTime(needle && !dropping ? S.wear / 100 * Math.min(1, Math.abs(omega)) : 0, Toy.ctx.currentTime, .04);
   if (armTo !== null && !(hold && hold.arm)) {
     const d = armTo - arm, s = dt * .62; if (Math.abs(d) <= s) { arm = armTo; armTo = null; const f = after; after = null; if (f === 'drop' && motor) drop(); } else arm += Math.sign(d) * s;
@@ -246,6 +273,11 @@ function frame(ts) {
   $('arm').setAttribute('transform', `translate(${PX} ${PY}) rotate(${(arm * 180 / Math.PI).toFixed(3)})`);
   $('arm').classList.toggle('up', !needle && armTo !== null || !!(hold && hold.arm));
 }
+$('leds').innerHTML = [598, 613].map(x => Array.from({ length: 12 }, (_, i) => `<rect x="${x}" y="${363 - i * 14}" width="11" height="10" rx="2" fill="${i > 9 ? '#ff5a3a' : i > 7 ? '#ffc04a' : '#8fe07a'}" opacity=".16"/>`).join('')).join('');
+Toy.tabs($('tabs')); Toy.seg($('next'), [{ id: 'stop', name: '停下' }, { id: 'next', name: '换下一张' }, { id: 'same', name: '重放这张' }], S.next, n => { S.next = n.id; persist(); });
+</script>
+<script src="mixer.js"></script>
+<script>
 choose(RECORDS.find(r => r.id === S.rec) || RECORDS[0]); paint(); say('点「播放」，或者把唱臂拖到唱片上。');
 requestAnimationFrame(frame);
 </script>

@@ -44,6 +44,22 @@ input[type="range"] { width: 100%; height: 28px; margin: 0; accent-color: var(--
 input[type="text"] { width: 100%; min-height: 40px; padding: 6px 12px; font-size: 16px; background: transparent; border: 1px solid var(--line); border-radius: 8px; }
 @media (hover: hover) { .seg button:not([aria-pressed="true"]):hover, .btn:not(.main):not([aria-pressed="true"]):hover:enabled { border-color: var(--accent); } }
 
+/* 面板分页、小统计、成就、提示条 */
+.tabs { display: flex; gap: 4px; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; min-height: 40px; padding: 6px 4px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--dim); white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+[data-tab] > h2:first-child { margin-top: 18px; }
+[hidden] { display: none !important; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.stats b { display: block; font-size: 25px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stats span { color: var(--dim); font-size: 13px; }
+.bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.badges { list-style: none; margin: 0; padding: 0; } .badges li { padding: 8px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 24px 1fr; line-height: 1.4; }
+.badges li::before { content: "○"; color: var(--dim); } .badges li.got::before { content: "●"; color: var(--accent); }
+.badges small { display: block; color: var(--dim); font-size: 13px; } .badges li:not(.got) b { font-weight: 400; color: var(--dim); }
+.toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); z-index: 200; transform: translateX(-50%); padding: 10px 18px; border-radius: 8px; background: var(--ink); color: var(--panel); font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); pointer-events: none; animation: toast 2.8s forwards; max-width: calc(100vw - 32px); }
+@keyframes toast { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
 /* 手机竖屏：实物在上，面板在下 */
 @media (max-width: 820px) and (orientation: portrait) {
   .toy { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 43dvh); }

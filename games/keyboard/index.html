@@ -30,8 +30,14 @@
 .key.mod b { font-size: calc(var(--u) * .21); }
 .key.down .cap { transform: translateY(calc(var(--u) * .075)) scale(.965); transition-duration: .02s; }
 .key.off .cap { transform: translateY(-85%) rotate(-9deg); opacity: 0; pointer-events: none; }
+.board.open .cap { opacity: .28; } .board.open .sw2 { z-index: 1; pointer-events: none; }
 .key.off.down .sw2::after { transform: scale(.86); filter: brightness(.75); }
 .pull .key { cursor: grab; }
+.key.hint .cap b { box-shadow: inset 0 0 0 calc(var(--u) * .06) var(--accent); } .key.hint .cap { box-shadow: 0 0 0 2px var(--accent), 0 0 calc(var(--u) * .4) var(--accent); }
+.cap::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ee3a1f; opacity: var(--heat, 0); mix-blend-mode: multiply; pointer-events: none; }
+.piano .key.mute { opacity: .35; } .piano .key.sharp .cap { --c1: #30333c; --c2: #181a20; --tx: #fff; } .piano b[data-n] { font-size: 0; } .piano b[data-n]::after { content: attr(data-n); font-size: calc(var(--u) * .3); }
+.screen .line2, .screen .py { white-space: pre-wrap; text-align: center; width: 100%; } .screen u { text-decoration: none; } .screen .done { color: var(--dim); opacity: .75; } .screen .cur { background: var(--accent); color: #fff; border-radius: 3px; padding: 0 2px; } .screen .bad { background: #d62f2f; color: #fff; border-radius: 3px; padding: 0 2px; } .screen rt { font-size: .5em; letter-spacing: .02em; } .screen ruby { margin: 0 .12em; }
+.busy .screen { overflow: visible; } #rain { width: min(100%, 940px); flex: 1; min-height: 120px; background: rgba(255, 255, 255, .28); border-radius: 10px; } #rain:not([hidden]) + .screen { display: none; } #rain:not([hidden]) ~ .board { flex: none; }
 .nums { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 14px; } .nums b { display: block; font-size: 27px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 @media (max-width: 820px) and (orientation: portrait) { .key { --h: 1.55; } .stage { gap: 18px; padding: 58px 8px 16px; } .screen { min-height: 40px; } }
 @media (max-height: 520px) { .screen { min-height: 34px; } .stage { gap: 10px; } }
@@ -41,27 +47,39 @@
 <a class="back" href="../../index.html">← Game Station</a>
 <main class="toy">
   <section class="stage">
+    <canvas id="rain" hidden></canvas>
     <div class="screen" id="screen" aria-live="off"></div>
     <div class="board" id="board"><div class="plate" id="plate"></div></div>
   </section>
   <aside class="panel">
     <div class="head"><h1>机械键盘</h1><button class="btn" id="mute" type="button"></button></div>
-    <p class="dim">用你自己的键盘打字，或者直接按屏幕上的键。</p>
-    <div class="nums"><div><b id="cnt">0</b><span class="dim">总按键</span></div><div><b id="kpm">0</b><span class="dim">键 / 分</span></div><div><b id="top">0</b><span class="dim">最快</span></div></div>
-    <h2>轴体</h2><div id="sw"></div><p class="dim" id="swNote"></p>
-    <h2>键帽</h2><div id="caps"></div>
-    <h2>外壳</h2><div id="case"></div>
-    <h2>背光</h2><div id="light"></div>
-    <h2>拆开看看</h2>
-    <div class="row"><button class="btn" id="pull" type="button" aria-pressed="false">拔键帽</button><button class="btn" id="back" type="button">全部装回</button></div>
-    <p class="dim" id="pullNote">拿起拔键器，点一个键就能拔下键帽，看到里面的轴。</p>
+    <nav id="tabs"></nav>
+    <section data-tab="keys" data-name="键盘">
+      <p class="dim" style="margin-top:14px">用你自己的键盘打字，或者直接按屏幕上的键。</p>
+      <div class="nums"><div><b id="cnt">0</b><span class="dim">总按键</span></div><div><b id="kpm">0</b><span class="dim">键 / 分</span></div><div><b id="top">0</b><span class="dim">最快</span></div></div>
+      <h2>轴体</h2><div id="sw"></div><p class="dim" id="swNote"></p>
+      <h2>键帽</h2><div id="caps"></div><h2>外壳</h2><div id="case"></div><h2>背光</h2><div id="light"></div>
+      <h2>录放</h2><div class="row"><button class="btn" id="recB" type="button"></button><button class="btn" id="playB" type="button"></button></div><p class="dim" id="tapeMsg">录下你打字的声音和节奏，再让键盘自己打一遍。</p>
+    </section>
+    <section data-tab="mod" data-name="改装">
+      <h2>润轴</h2><label class="slide">润滑 <input type="range" id="lube" min="0" max="100"><output></output></label><label class="slide">夹心棉 <input type="range" id="foam" min="0" max="100"><output></output></label><p class="dim">润滑让声音更顺、更低，夹心棉吃掉外壳的回响。</p>
+      <h2>一个一个换轴</h2><p class="dim" style="margin:0">先选轴，再点键盘上的键装进去。</p><div class="row" style="margin-top:10px"><button class="btn" id="swap" type="button" aria-pressed="false">开始换</button><button class="btn" id="unswap" type="button">全部换回</button></div><div id="swapSw" style="margin-top:10px"></div>
+      <h2>拆开看看</h2><div class="row"><button class="btn" id="pull" type="button" aria-pressed="false">拔键帽</button><button class="btn" id="back" type="button">全部装回</button></div><p class="dim" id="pullNote"></p>
+      <h2>热力图</h2><button class="btn" id="heat" type="button" aria-pressed="false">看哪个键按得最多</button><p class="dim" id="heatMsg"></p>
+    </section>
+    <section data-tab="game" data-name="打字">
+      <h2>练打字</h2><div id="lang"></div><div id="secs" style="margin-top:8px"></div><p class="dim" id="typeBest"></p><p><button class="btn main" id="goType" type="button" style="width:100%">开始</button></p><p id="typeNow" aria-live="polite"></p>
+      <h2>字雨</h2><p class="dim" style="margin:0">单词落地前把它打出来，漏三个就结束。打错了按退格换一个词。</p><p><button class="btn main" id="goRain" type="button" style="width:100%">开始</button></p><p id="rainMsg" aria-live="polite"></p>
+    </section>
+    <section data-tab="piano" data-name="弹琴"><h2>把键盘当琴</h2><button class="btn main" id="goPiano" type="button" style="width:100%">变成钢琴</button><h2>音色</h2><div id="inst"></div><h2>跟着弹</h2><div class="row" id="tunes"></div><p id="tuneMsg" aria-live="polite"></p><p class="dim">下面一排 Z 到 / 是低音，Q 到 ] 是高音，黑键在它们上面一排。</p></section>
+    <section data-tab="badge" data-name="成就"><div id="badges"></div></section>
   </aside>
 </main>
 <script src="../../js/toy.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id), KEY = 'gs-keyboard';
-const S = Toy.load(KEY, { sw: 'blue', caps: 'retro', case: 'alu', light: 'react', cnt: 0, top: 0 });
+const S = Toy.load(KEY, { sw: 'blue', caps: 'retro', case: 'alu', light: 'react', cnt: 0, top: 0, lube: 0, foam: 0, per: {}, heat: {}, badges: [] });
 let saveT = 0; const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => Toy.save(KEY, S), 300); };
 addEventListener('pagehide', () => Toy.save(KEY, S));
 
@@ -94,7 +112,11 @@ const SW = [
   { id: 'red', name: '红轴', color: '#d63a35', note: '一路顺到底，只有触底的声音。', click: 0, low: 175, body: .26, top: .2, up: .45 },
   { id: 'topre', name: '静电容', color: '#a9a7b8', note: '橡胶碗加弹簧，声音闷而厚，像轻敲木头。', click: 0, low: 128, body: .5, top: .1, up: .35 },
   { id: 'silent', name: '静音轴', color: '#e8a9c4', note: '上下都垫了软胶，深夜也不吵人。', click: 0, low: 105, body: .15, top: .025, up: .1 },
-  { id: 'spring', name: '弹簧老键盘', color: '#d9cfae', note: '1980 年代的屈曲弹簧：弹簧突然折弯，整块铁板跟着响。', click: 1.25, clickF: 3100, low: 260, body: .24, top: .38, up: 1, ring: true }
+  { id: 'spring', name: '弹簧老键盘', color: '#d9cfae', note: '1980 年代的屈曲弹簧：弹簧突然折弯，整块铁板跟着响。', click: 1.25, clickF: 3100, low: 260, body: .24, top: .38, up: 1, ring: true },
+  { id: 'yellow', name: '黄轴', color: '#e8c81f', note: '比红轴更脆一点的「嗒嗒」声，便宜又好听。', click: 0, low: 235, body: .34, top: .3, up: .5 },
+  { id: 'typer', name: '打字机', color: '#4c4c4c', note: '铅字砸在纸上，按 Enter 会「叮」一声换行。', click: .5, clickF: 2100, low: 150, body: .3, top: .75, up: .7, extra: (k, r) => { Toy.noise({ t: .02, f: 1000 * r, q: 1.4, vol: .4, dur: .04 }); if (k.w === 2.25 && k.ch === 'Enter') { Toy.tone(2350, { t: .05, vol: .2, dur: 1.1 }); Toy.noise({ t: .2, f: 900, vol: .2, dur: .3, atk: .05, to: 2400 }); } } },
+  { id: 'pop', name: '泡泡纸', color: '#a7dcf0', note: '不是轴，是一张捏不完的泡泡纸。', fun: (k, r) => { Toy.tone(330 * r, { vol: .45, dur: .06, to: 1150 * r }); Toy.noise({ f: 1500, vol: .16, dur: .02 }); } },
+  { id: 'drip', name: '水滴', color: '#4aa8d8', note: '每按一下，滴一滴水。', fun: (k, r) => { const f = 480 * r + k.x * 34; Toy.tone(f, { vol: .32, dur: .13, to: f * 2.3, glide: .1 }); Toy.tone(f * 1.5, { t: .07, vol: .1, dur: .1, to: f * 2.8 }); } }
 ];
 const CASES = [
   { id: 'alu', name: '铝', color: '#9ea5b2', c: ['#b4bac6', '#7f8694'], res: 520, resV: .09, dur: .07 },
@@ -102,21 +124,24 @@ const CASES = [
   { id: 'wood', name: '胡桃木', color: '#7b4a2b', c: ['linear-gradient(94deg,#6f4126,#8a5636 22%,#74452a 41%,#915d3b 63%,#6b3d23 82%,#80502f)', '#4a2814'], res: 290, resV: .2, dur: .06 },
   { id: 'black', name: '黑色', color: '#2a2d35', c: ['#363a44', '#191b21'], res: 430, resV: .12, dur: .05 }
 ];
-let sw = SW[0], box = CASES[0];
+let cur = SW[0], box = CASES[0];
 function down(k) {
-  const big = k.w >= 2 ? .74 : 1, r = k.tune * big * (1 + (Math.random() - .5) * .04), bare = k.off ? .55 : 1;
-  if (sw.click) { Toy.noise({ f: sw.clickF * r, q: 3.5, vol: .55 * sw.click, dur: .012 }); Toy.tone(sw.clickF * .8 * r, { type: 'triangle', vol: .07 * sw.click, dur: .012 }); }
+  const sw = k.sw || cur, wet = S.lube / 100, dry = 1 - wet * .75, foam = 1 - S.foam / 115;
+  const big = k.w >= 2 ? .74 : 1, r = k.tune * big * (1 + (Math.random() - .5) * .04), bare = k.off ? .55 : 1; if (sw.fun) { sw.fun(k, r); return; }
+  if (sw.click) { Toy.noise({ f: sw.clickF * r, q: 3.5, vol: .55 * sw.click * (1 - wet * .3), dur: .012 }); Toy.tone(sw.clickF * .8 * r, { type: 'triangle', vol: .07 * sw.click, dur: .012 }); }
   const t = sw.click > .5 ? .014 : .004;
-  Toy.noise({ t, f: 1900 * r, q: .8, vol: sw.top * bare, dur: .02 });
-  Toy.tone(sw.low * r * 1.25, { t, vol: sw.body * bare, dur: .055, to: sw.low * r });
-  Toy.noise({ t, f: box.res * r, q: 5, vol: box.resV * (sw.body * 5) * bare * 1.6, dur: box.dur });
-  if (k.w >= 2) Toy.noise({ t: t + .012, f: 1250, q: 2, vol: .11 * (sw.top + .05) * 4, dur: .03 });          // 大键的平衡杆
-  if (sw.ring) Toy.tone(2150 * r, { t, type: 'triangle', vol: .035, dur: .28 });
+  Toy.noise({ t, f: 1900 * r * (1 - wet * .35), q: .8, vol: sw.top * bare * dry, dur: .02 });
+  Toy.tone(sw.low * r * 1.25, { t, vol: sw.body * bare * (1 + wet * .25), dur: .055, to: sw.low * r });
+  Toy.noise({ t, f: box.res * r, q: 5, vol: box.resV * (sw.body * 5) * bare * 1.6 * foam, dur: box.dur * (.4 + foam * .6) });
+  if (k.w >= 2) Toy.noise({ t: t + .012, f: 1250, q: 2, vol: .11 * (sw.top + .05) * 4 * dry, dur: .03 });          // 大键的平衡杆
+  if (sw.extra) sw.extra(k, r);
+  if (sw.ring) Toy.tone(2150 * r, { t, type: 'triangle', vol: .035 * foam, dur: .28 });
 }
 function up(k) {
+  const sw = k.sw || cur, dry = 1 - S.lube / 130; if (sw.fun) return;
   const r = k.tune * (k.w >= 2 ? .8 : 1);
   if (sw.click > .5) Toy.noise({ f: sw.clickF * 1.15 * r, q: 4, vol: .26 * sw.up, dur: .009 });
-  Toy.noise({ t: .006, f: 2600 * r, q: 1, vol: .13 * sw.up, dur: .013 });
+  Toy.noise({ t: .006, f: 2600 * r, q: 1, vol: .13 * sw.up * dry, dur: .013 });
 }
 
 /* ---------- 按键 ---------- */
@@ -126,12 +151,12 @@ function press(code, src) {
   if ([...held.values()].includes(code)) { held.set(src, code); return; }
   held.set(src, code); Toy.init(); down(k); k.el.classList.add('down'); Toy.buzz(8);
   S.cnt++; $('cnt').textContent = S.cnt; persist(); stamps.push(performance.now());
-  react(k); type(code, k);
+  tapeLog(code, 1); react(k); if (!onKey(code, k)) type(code, k);
 }
 function lift(src) {
   const code = held.get(src); if (!code) return; held.delete(src);
   if ([...held.values()].includes(code)) return;
-  const k = keys.get(code); k.el.classList.remove('down'); up(k);
+  const k = keys.get(code); k.el.classList.remove('down'); up(k); tapeLog(code, 0);
 }
 const shift = () => [...held.values()].some(c => c.startsWith('Shift'));
 function type(code, k) {
@@ -153,7 +178,7 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('.panel') && ['Tab', 'Enter', 'Space', 'ArrowLeft', 'ArrowRight'].includes(e.code)) return;   // 面板里用键盘操作
   if (!keys.has(e.code)) return;
   if (['Space', 'Backspace', 'Slash', 'Quote'].includes(e.code)) e.preventDefault();
-  if (!e.repeat) press(e.code, 'k' + e.code); else if (e.code === 'Backspace') { text = text.slice(0, -1); show(); }
+  if (!e.repeat) press(e.code, 'k' + e.code); else if (e.code === 'Backspace' && !mode) { text = text.slice(0, -1); show(); }
 });
 document.addEventListener('keyup', e => {
   lift('k' + e.code);
@@ -164,7 +189,8 @@ $('board').addEventListener('pointerdown', e => {
   const el = e.target.closest('.key'); if (!el || e.button) return; e.preventDefault();
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   const code = el.dataset.code, k = keys.get(code);
-  if (pull) { Toy.init(); k.off = !k.off; el.classList.toggle('off', k.off); pop(k.off); note(); return; }
+  if (swapping) { Toy.init(); setSw(code, swapTo); pop(false); persist(); if (new Set([S.sw, ...Object.values(S.per)]).size >= 3) award('mix'); return; }
+  if (pull) { Toy.init(); k.off = !k.off; el.classList.toggle('off', k.off); pop(k.off); note(); if ([...keys.values()].filter(k => k.off).length >= 30) award('naked'); return; }
   if (el.setPointerCapture) el.setPointerCapture(e.pointerId); press(code, 'p' + e.pointerId);
 });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('board').addEventListener(n, e => lift('p' + e.pointerId)));
@@ -173,8 +199,15 @@ $('board').addEventListener('contextmenu', e => e.preventDefault());
 /* ---------- 拔键帽 ---------- */
 function pop(off) { if (off) { Toy.tone(420, { vol: .22, dur: .07, to: 980 }); Toy.noise({ f: 2400, vol: .25, dur: .025 }); } else { Toy.noise({ f: 1500, vol: .35, dur: .02 }); Toy.tone(190, { vol: .3, dur: .06 }); } }
 function note() { const n = [...keys.values()].filter(k => k.off).length; $('pullNote').textContent = n ? `拔了 ${n} 个键帽。没有键帽也能按，声音会轻一点。` : pull ? '点一个键，拔下它的键帽；再点一次装回去。' : '拿起拔键器，点一个键就能拔下键帽，看到里面的轴。'; $('back').disabled = !n; }
-$('pull').onclick = () => { pull = !pull; $('pull').setAttribute('aria-pressed', String(pull)); $('board').classList.toggle('pull', pull); note(); };
+$('pull').onclick = () => { if (swapping) $('swap').click(); pull = !pull; $('pull').setAttribute('aria-pressed', String(pull)); $('board').classList.toggle('pull', pull); note(); };
 $('back').onclick = () => { Toy.init(); let i = 0; keys.forEach(k => { if (!k.off) return; k.off = false; setTimeout(() => { k.el.classList.remove('off'); if (i < 40) pop(false); }, 28 * i++); }); note(); };
+
+/* ---------- 换单个轴、润轴 ---------- */
+let swapping = false, swapTo = SW[0];
+function setSw(code, s) { const k = keys.get(code), same = !s || s === cur; k.sw = same ? null : s; if (same) delete S.per[code]; else S.per[code] = s.id; k.el.style.setProperty('--stem', same ? '' : s.color); k.el.classList.toggle('swapped', !same); }
+$('swap').onclick = () => { swapping = !swapping; if (swapping && pull) $('pull').click(); $('swap').setAttribute('aria-pressed', String(swapping)); $('swap').textContent = swapping ? '换好了' : '开始换'; $('board').classList.toggle('pull', swapping); $('board').classList.toggle('open', swapping); };
+$('unswap').onclick = () => { keys.forEach((k, c) => setSw(c, null)); persist(); };
+[['lube', '润滑'], ['foam', '棉']].forEach(([id]) => { const i = $(id), p = () => { S[id] = +i.value; i.nextElementSibling.textContent = i.value + '%'; persist(); }; i.value = S[id]; p(); i.oninput = p; });
 
 /* ---------- 外观 ---------- */
 // c = 普通键 [顶, 边, 字]，m = 功能键，a = 点缀键
@@ -184,10 +217,14 @@ const CAPS = [
   { id: 'matcha', name: '抹茶', color: '#a7bf87', c: ['#f3f0df', '#cfcbb0', '#4b5d36'], m: ['#a3bd82', '#7c965d', '#24331a'], a: ['#5d7a43', '#415a2c', '#f6f3e2'] },
   { id: 'sakura', name: '樱花', color: '#f3b6c6', c: ['#fff3f5', '#e4c6cd', '#8c3d55'], m: ['#f4b8c8', '#cf8ba0', '#6d2540'], a: ['#d95d80', '#a93f5f', '#fff'] },
   { id: 'black', name: '无刻黑', color: '#24262b', c: ['#2f3238', '#1c1e23', 'transparent'], m: ['#2a2d33', '#191b1f', 'transparent'], a: ['#2a2d33', '#191b1f', 'transparent'] },
-  { id: 'candy', name: '糖果', color: 'conic-gradient(#ff8b8b,#ffd36b,#8fe3a4,#86c5ff,#c8a2ff,#ff8b8b)', candy: true, c: ['#ff9d9d', '#d06c6c', '#4a2430'], m: ['#fff', '#cfd3de', '#4a4d5a'], a: ['#ffe07a', '#d0ab3c', '#4a3a08'] }
+  { id: 'candy', name: '糖果', color: 'conic-gradient(#ff8b8b,#ffd36b,#8fe3a4,#86c5ff,#c8a2ff,#ff8b8b)', candy: true, c: ['#ff9d9d', '#d06c6c', '#4a2430'], m: ['#fff', '#cfd3de', '#4a4d5a'], a: ['#ffe07a', '#d0ab3c', '#4a3a08'] },
+  { id: 'lava', name: '火山', color: '#d8401c', c: ['#33282a', '#1d1517', '#ff7a45'], m: ['#251c1e', '#140e10', '#c9512e'], a: ['#ee5a24', '#ac3510', '#2a0d04'] },
+  { id: 'sea', name: '海盐', color: '#7fc4d6', c: ['#f4fafc', '#c5d9df', '#1f5f78'], m: ['#8fcbd9', '#5f9fb0', '#0d3d4e'], a: ['#ffb27a', '#d1824b', '#4f2608'] },
+  { id: 'brick', name: '掌机', color: '#c5c3b8', c: ['#d5d3c9', '#a5a398', '#2e3192'], m: ['#8a8c94', '#63656e', '#ececf2'], a: ['#a5235e', '#741540', '#fff'] }
 ];
 Toy.muteButton($('mute'));
-Toy.seg($('sw'), SW, S.sw, s => { sw = s; S.sw = s.id; $('swNote').textContent = s.note; $('board').style.setProperty('--stem', s.color); persist(); });
+Toy.seg($('sw'), SW, S.sw, s => { cur = s; S.sw = s.id; $('swNote').textContent = s.note; $('board').style.setProperty('--stem', s.color); persist(); });
+Toy.seg($('swapSw'), SW, 'red', s => { swapTo = s; }); Object.entries({ ...S.per }).forEach(([c, id]) => { const s = SW.find(x => x.id === id); if (keys.has(c) && s) setSw(c, s); });
 Toy.seg($('caps'), CAPS, S.caps, c => {
   S.caps = c.id; const st = $('board').style; [['c', ['--c1', '--c2', '--tx']], ['m', ['--m1', '--m2', '--mt']], ['a', ['--a1', '--a2', '--at']]].forEach(([g, v]) => v.forEach((n, i) => st.setProperty(n, c[g][i])));
   keys.forEach(k => { const cap = k.el.querySelector('.cap'); cap.style.cssText = c.candy && !/mod|acc/.test(k.el.className) ? `--c1:hsl(${k.x * 24} 88% 80%);--c2:hsl(${k.x * 24} 52% 62%);--tx:hsl(${k.x * 24} 60% 24%)` : ''; }); persist();
@@ -224,6 +261,7 @@ setInterval(() => {   // 最近 5 秒的速度
 }, 400);
 $('cnt').textContent = S.cnt; $('top').textContent = S.top; show(); note();
 </script>
+<script src="play.js"></script>
 <script src="../../js/bgm.js" data-track="keyboard"></script>
 </body>
 </html>

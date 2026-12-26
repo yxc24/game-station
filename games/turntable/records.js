@@ -38,6 +38,41 @@ const RECORDS = [
     lead: { v: 'koto', vol: .19, oct: 1, scale: PEN, bars: ['4 . . 3 2 . . .', '3 . 4 5 . . . .', '6 . 5 4 . . 3 .', '2 . . . . . 1 2'] },
     lead2: ['7 7 6 5 . . 6 .', '5 . 4 . 3 . . .', '4 . . 5 4 3 2 .', '3 . 1 . 0 . . .'],
     form: ['a', 'abc', 'abcl', 'abcm', 'abc', 'abcdl', 'abcdm', 'a']
+  },
+  {
+    id: 'disco', name: '周五晚上', by: 'Disco · 114 BPM', wax: '#e0a51f', label: ['#fff1cf', '#c22f4e'], room: '#b8566b',
+    bpm: 114, root: 45, scale: DOR, prog: [0, 0, 3, 3, 0, 0, 5, 4], sevenths: true,
+    chord: { v: 'nylon', vol: .075, bars: ['. . x . . . x . . . x . . x . .'] }, bass: { v: 'slap', vol: .27, bars: ['0 . 7 0 . 7 0 . 0 7 . 7 4 . 6 .', '0 . 7 0 . 7 0 . 0 . 7 . 4 5 6 .'] },
+    drums: { kick: 'x . . . x . . . x . . . x . . .', clap: '. . . . x . . . . . . . x . . .', open: '. . x . . . x . . . x . . . x .', hat: 'o . o . o . o .' },
+    lead: { v: 'brass', vol: .085, oct: 1, bars: ['4 . 4 . . 3 4 .', '. . 6 . 4 . . .', '7 . 7 . . 6 7 .', '. . 4 . 3 . 1 .'] },
+    lead2: ['. . 7 8 . 7 . 4', '6 . . . 4 . . .', '. . 7 8 . 9 . 8', '7 . 6 . 4 . . .'],
+    form: ['db', 'dbc', 'dbcl', 'dbcm', 'db', 'dbcl', 'dbcm', 'dbc', 'dbcl', 'd']
+  },
+  {
+    id: 'chip', name: '存档点', by: 'Chiptune · 140 BPM', wax: '#3fae5a', label: ['#101820', '#ffe14d'], room: '#5b8fc9',
+    bpm: 140, root: 48, scale: MAJ, prog: [0, 4, 5, 3],
+    bass: { v: 'chip', vol: .1, bars: ['0 . 0 . 7 . 0 .', '0 . 0 . 7 . 4 .'] }, arp: { v: 'chip', vol: .04, oct: 1, bars: ['0 2 4 7 0 2 4 7 0 2 4 7 0 2 4 7'] },
+    drums: { kick: 'x . . . . . x . x . . . . . . .', snare: '. . . . x . . . . . . . x . . o', hat: 'x . o . x . o . x . o . x . o .' },
+    lead: { v: 'chip', vol: .075, oct: 2, bars: ['4 . 2 . 4 . 7 .', '6 . 4 . . . 1 .', '2 . 4 . 5 . 7 .', '5 . 3 . 4 . . .'] },
+    lead2: ['7 . 7 8 9 . 7 .', '8 . 6 . 4 . . .', '5 . 5 6 7 . 5 .', '3 4 5 . 7 . . .'],
+    form: ['a', 'ab', 'abd', 'abdl', 'abdl', 'abdm', 'abdm', 'a', 'abdl', 'abdm', 'ab']
+  },
+  {
+    id: 'deep', name: '深海电台', by: 'Ambient · 58 BPM', wax: '#12344f', label: ['#9fd8e6', '#0d2233'], room: '#2f6480',
+    bpm: 58, root: 43, scale: MAJ, prog: [0, 4, 2, 3],
+    chord: { v: 'pad', vol: .055, bars: ['x . . . . . . .'] }, bass: { v: 'round', vol: .2, bars: ['0 . . . . . . .'] }, arp: { v: 'bell', vol: .05, oct: 2, bars: ['. . 4 . . . 1 .', '. 7 . . . 4 . .', '. . . 2 . . . 8', '. 4 . . . . 6 .'] },
+    lead: { v: 'bell', vol: .08, oct: 1, bars: ['4 . . . . . 6 .', '. . . . 8 . . .', '7 . . . . . 4 .', '. . . . . . . .'] },
+    lead2: ['9 . . . 8 . . .', '. . 6 . . . . .', '4 . . . 6 . . .', '. . 1 . . . . .'],
+    form: ['c', 'cba', 'cbal', 'cbam', 'cba', 'cbal', 'c']
+  },
+  {
+    id: 'two', name: '凌晨两点', by: 'Deep house · 122 BPM', wax: '#4a2b7a', label: ['#f2c6ff', '#26123f'], room: '#4d4a78',
+    bpm: 122, root: 41, scale: DOR, prog: [0, 0, 5, 3], sevenths: true,
+    chord: { v: 'organ', vol: .05, bars: ['. . . x . . x . . . . x . . . .', '. . . x . . x . . . x . . . x .'] }, bass: { v: 'round', vol: .32, bars: ['0 . . 0 . . 7 . . 0 . . 4 . 6 .'] },
+    drums: { kick: 'x . . . x . . . x . . . x . . .', open: '. . x . . . x . . . x . . . x .', clap: '. . . . x . . . . . . . x . . .', rim: '. . . o . . . . . o . . . . o .' },
+    lead: { v: 'ep', vol: .11, oct: 2, bars: ['. . 4 . . 3 . .', '1 . . . . . . .', '. . 4 . . 6 . .', '4 . 3 . 1 . . .'] },
+    lead2: ['7 . . 6 . . 4 .', '. . 3 . 4 . . .', '6 . . 4 . . 3 .', '. . 1 . . . . .'],
+    form: ['d', 'db', 'dbc', 'dbcl', 'dbc', 'cl', 'dbcm', 'dbcl', 'dbcm', 'db', 'd']
   }
 ];
 
@@ -81,10 +116,15 @@ function pressBars(r, from, SR) {
     saw(t, f, v) { [-7, 7].forEach(det => osc(t, f, 'sawtooth', v * .6, .4, { lp: Math.min(f * 6, 8000), lpTo: f * 1.5, det })); },
     pluck(t, f, v) { osc(t, f, 'square', v * .6, .18, { lp: Math.min(f * 5, 9000), lpTo: f }); },
     round(t, f, v) { osc(t, f, 'triangle', v, .5, { lp: 700 }); osc(t, f, 'sine', v * .7, .55); },
+    slap(t, f, v) { osc(t, f, 'sawtooth', v * .55, .17, { lp: 2200, lpTo: 260 }); osc(t, f, 'sine', v, .2); },
+    brass(t, f, v) { [-6, 6].forEach(det => osc(t, f, 'sawtooth', v * .7, .24, { a: .015, lp: f * 3, lpTo: f * 5, det, hold: true })); },
+    chip(t, f, v) { osc(t, f, 'square', v, .11, { hold: true }); },
+    bell(t, f, v) { osc(t, f, 'sine', v, 2.2); osc(t, f * 2.76, 'sine', v * .3, 1.1); osc(t, f * 5.4, 'sine', v * .1, .4); },
+    organ(t, f, v) { [1, 2, 3].forEach((k, i) => osc(t, f * k, 'sine', v * [1, .6, .35][i], .2, { a: .006, hold: true })); },
     koto(t, f, v) { osc(t, f, 'sawtooth', v * .6, 1.2, { lp: Math.min(f * 7, 9000), lpTo: f * 1.2 }); osc(t, f, 'triangle', v, 1.6); }
   };
   const D = {
-    kick: (t, a) => osc(t, 130, 'sine', .5 * a, .28, { to: 45 }), snare: (t, a) => { hit(t, 1900, .7, .26 * a, .14); osc(t, 190, 'triangle', .13 * a, .09); },
+    kick: (t, a) => osc(t, 130, 'sine', .5 * a, .28, { to: 45 }), open: (t, a) => hit(t, 7200, .7, .1 * a, .17, 'highpass'), snare: (t, a) => { hit(t, 1900, .7, .26 * a, .14); osc(t, 190, 'triangle', .13 * a, .09); },
     hat: (t, a) => hit(t, 8000, .8, .09 * a, .045, 'highpass'), clap: (t, a) => [0, .012, .026].forEach(d => hit(t + d, 1300, 1.4, .27 * a, .1)), rim: (t, a) => { osc(t, 1700, 'triangle', .1 * a, .03); hit(t, 2600, 3, .12 * a, .025); }
   };
   const cells = s => s.split(' '), at = (s, k) => { const c = cells(s), w = 16 / c.length; return k % w ? '.' : c[k / w]; };
@@ -93,8 +133,8 @@ function pressBars(r, from, SR) {
     const parts = r.form[b >> 2], deg = r.prog[b % r.prog.length], has = k => parts.includes(k), t0 = (b - from) * BAR + .15;
     for (let k = 0; k < 16; k++) {
       const t = t0 + k * STEP + (r.swing && k % 4 === 2 ? STEP * r.swing * 2 : 0); let c;
-      if (has('c') && at(r.chord.bars[b % r.chord.bars.length], k) !== '.') (r.sevenths ? [0, 2, 4, 6] : [0, 2, 4]).forEach((x, i) => V[r.chord.v](t + (r.chord.v === 'pad' ? 0 : i * .009), hz(midi(deg + x)), r.chord.vol));
-      if (has('b') && (c = at(r.bass.bars[b % r.bass.bars.length], k)) !== '.') (r.bass.v === 'saw' ? (f => osc(t, f, 'sawtooth', r.bass.vol, .22, { lp: 900, lpTo: 180, hold: true })) : (f => V[r.bass.v](t, f, r.bass.vol)))(hz(midi(deg + +c, low)));
+      if (has('c') && r.chord && at(r.chord.bars[b % r.chord.bars.length], k) !== '.') (r.sevenths ? [0, 2, 4, 6] : [0, 2, 4]).forEach((x, i) => V[r.chord.v](t + (r.chord.v === 'pad' ? 0 : i * .009), hz(midi(deg + x)), r.chord.vol));
+      if (has('b') && r.bass && (c = at(r.bass.bars[b % r.bass.bars.length], k)) !== '.') (r.bass.v === 'saw' ? (f => osc(t, f, 'sawtooth', r.bass.vol, .22, { lp: 900, lpTo: 180, hold: true })) : (f => V[r.bass.v](t, f, r.bass.vol)))(hz(midi(deg + +c, low)));
       if (has('a') && r.arp && (c = at(r.arp.bars[b % r.arp.bars.length], k)) !== '.') V[r.arp.v](t, hz(midi(deg + +c, r.arp.oct)), r.arp.vol);
       const L = has('l') ? r.lead.bars : has('m') ? r.lead2 : null;
       if (L && (c = at(L[b % L.length], k)) !== '.') V[r.lead.v](t, hz(midi(+c, r.lead.oct, r.lead.scale || r.scale)), r.lead.vol);
